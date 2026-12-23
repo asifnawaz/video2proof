@@ -518,7 +518,7 @@ fn a_broken_video_gives_the_same_message_on_every_run() {
     let first = said();
     assert!(first.contains("ffmpeg decoded no frames: ["), "{first}");
     assert!(!first.contains(" @ ") && !first.contains("0x"), "{first}");
-    for _ in 0..4 {
+    for _ in 0..12 {
         assert_eq!(said(), first);
     }
 }

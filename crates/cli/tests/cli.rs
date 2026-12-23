@@ -119,13 +119,18 @@ fn machine_formats() {
 
 #[test]
 fn config_is_found_and_misspelt_limits_are_refused() {
-    let d = folder("config");
+    // outside the build folder: that one may lie in a repository, and its .git would be found
+    let d = std::env::temp_dir().join(format!("video2proof-config-{}", std::process::id()));
+    let _ = fs::remove_dir_all(&d);
     fs::create_dir_all(d.join("a/b")).unwrap();
     fs::copy(demo().join("bad-2d.jsonl"), d.join("a/b/film.jsonl")).unwrap();
     let off = "[[waive]]\ncheck = \"text.safe\"\nof = \"op:low\"\nreason = \"the small print goes there\"\n";
     fs::write(d.join("video2proof.toml"), off).unwrap();
     let args = ["check", "a/b/film.jsonl", "--only", "text.safe"];
-    assert_eq!(run_in(&d, &args, "").code, 1, "without .git only the folder of the film is searched");
+    // some machines have a .git above their temporary folder too
+    if !d.ancestors().any(|f| f.join(".git").exists()) {
+        assert_eq!(run_in(&d, &args, "").code, 1, "without .git only the folder of the film is searched");
+    }
     fs::create_dir(d.join(".git")).unwrap();
     let r = run_in(&d, &args, "");
     assert_eq!(r.code, 0, "{}{}", r.out, r.err);
@@ -142,6 +147,7 @@ fn config_is_found_and_misspelt_limits_are_refused() {
         let r = run_in(&d, &args, "");
         assert!(r.code == 2 && r.err.contains(word), "{}", r.err);
     }
+    let _ = fs::remove_dir_all(&d);
 }
 
 #[test]

@@ -562,10 +562,9 @@ pub fn record_within(path: &Path, o: &Options, most: Duration) -> R<Vec<Line>> {
         return Err("this ffmpeg is too old: version 5.1 or a newer one is needed to read a video".into());
     }
     let Some(last) = now else {
-        return Err(format!(
-            "ffmpeg decoded no frames{}",
-            if msg.trim().is_empty() { String::new() } else { format!(": {}", msg.trim()) }
-        ));
+        // the first line is the cause; the lines after it come from several threads, in another order on each run
+        let cause = msg.trim().lines().next().map(|l| format!(": {l}")).unwrap_or_default();
+        return Err(format!("ffmpeg decoded no frames{cause}"));
     };
     if !status.success() {
         return Err(format!("ffmpeg stopped with an error after {n} frames: {}", msg.trim()));

@@ -64,7 +64,7 @@ All notable changes are written here. The format follows Keep a Changelog; versi
 - `text.contrast` settles rain, confetti and other thin see-through things over a text by the area that they can cover. It counted the tiles around them, several times as much, and said UNSURE.
 - `text.contrast` measures hollow and turned shapes by their outline: a text inside a border, or in the hole of a dimmed screen, is settled now. `text.overlap` settles turned text by its slanted boxes; where these enter each other it says UNSURE and by how much.
 - `text.contrast` judges a text whose ground changes by what the viewer gets. It must be readable for its full reading time at one time, or it is a FAIL. A text with the colour of its ground is not visible: that is INFO before and after it is read, however long, and the message says until when; one that can then be read from one frame to the next is UNSURE. A text that is seen and cannot be read is INFO for a second in one stretch when it, or what it is read against, moves or fades, and a FAIL when that takes longer or comes at once. It gave INFO for all of these. The reason for an UNSURE names the thing whose edge runs through the text, and not the page behind it.
-- An error text of ffmpeg or ffprobe is passed on without the memory addresses in it, so a broken video gives the same message on every run.
+- An error text of ffmpeg or ffprobe is passed on without the memory addresses in it, and of a video with no pictures only the first line, so a broken video gives the same message on every run.
 - `text.contrast` knows what a thick line covers: a text that lies wholly in one is read against its colour.
 - `view.hidden`: a floor that a subject stands on is not in front of it. New limit `sole`.
 
