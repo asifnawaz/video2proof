@@ -10,18 +10,18 @@ jobs:
   oldest:
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v5
       - uses: dtolnay/rust-toolchain@1.92.0
       - run: cargo test --workspace --locked
   test:
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v5
       # a fixed version, because each new clippy brings new lints
       - uses: dtolnay/rust-toolchain@1.97.1
         with:
           components: rustfmt, clippy
-      - uses: actions/setup-node@v4
+      - uses: actions/setup-node@v5
         with:
           node-version: 22
       - run: cargo fmt --all -- --check
@@ -38,6 +38,8 @@ jobs:
       - name: recorders
         env:
           VIDEO2PROOF_BIN: ${{ github.workspace }}/target/release/video2proof
+          # this one may use its sandbox on the runner; the Chromium beside it may not, and stops
+          VIDEO2PROOF_BROWSER: /usr/bin/google-chrome
         run: |
           node --test recorders/js/test/*.test.mjs
           python3 -B recorders/python/test_film.py
