@@ -67,6 +67,7 @@ export async function withPage(browser, folders, use) {
     return await use(run);
   } finally {
     socket?.close(); child.kill(); await gone; server.closeAllConnections(); server.close();
-    rmSync(profile, { recursive: true, force: true, maxRetries: 5, retryDelay: 200 });
+    // a helper of the browser may still write there for a moment; a folder left in the temporary place is not a fault of the page
+    try { rmSync(profile, { recursive: true, force: true, maxRetries: 5, retryDelay: 200 }); } catch (e) { if (e.code !== 'ENOTEMPTY' && e.code !== 'EBUSY') throw e; }
   }
 }
