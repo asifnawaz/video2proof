@@ -1,0 +1,4 @@
+FAIL  spin.alias  0.000-1.000 s  line 4
+      "node:wheel" moves 0.90 repeats a frame (6 fold, 0.6 turns a second at 4 fps) and seems to turn backwards
+      fix: turn slower, use fewer spokes, or break the symmetry with one spoke that looks different
+FAIL  1 checks: 0 pass, 1 fail, 0 info, 0 unsure, 0 skip; 0 waived

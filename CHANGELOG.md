@@ -1,0 +1,73 @@
+# Changelog
+
+All notable changes are written here. The format follows Keep a Changelog; versions follow semantic versioning, with 0.x meaning the film format and the check list may still change.
+
+## Unreleased: 0.1.0
+
+### Added
+
+- Film format 1 (JSON Lines) for 2D operations, 3D scenes and decoded pixels, with a reader that names the line, the place and a likely fix for each error. See docs/FORMAT.md.
+- 41 checks: 32 that can report FAIL, each with good, bad and property tests, and 9 that report INFO. Each has a golden film and a page in docs/checks.
+- A certified interval solver, 3D maths, projection for three depth conventions, and WCAG colour contrast, all in `video2proof-core`.
+- The runner, which lowers any finding above the grade of its law, and reports as text, JSON and SARIF 2.1.0.
+- A reader for video2proof.toml with limits, profiles, intent and waivers. Unknown keys are errors.
+- Command line: `check`, `explain`, `record`, `demo`. Exit codes 0, 1, 2 and 3.
+- Recorders: canvas 2D and three.js (JavaScript), Blender (Python), glTF, GLB and video files (built in), and film writers for JavaScript and Python.
+- Guard tests: every FAIL law needs its three tests; good demo films stay clean; 1600 altered films must not panic any check; every command shown in the docs is run and must print what the docs show.
+
+### Changed after an outside test, before the first release
+
+- `text.safe` holds only text that rests to the safe zone. A slide-in, credits and a ticker no longer fail. New limit `drift`.
+- `text.overlap` leaves out the spoken word of a caption drawn again over its line, neighbouring single letters, and faint decoration. New limit `faint`.
+- `text.contrast` gives INFO, not FAIL, for text that never gets over the alpha `faint`.
+- `text.font`: a family that is listed more than once has loaded when one of its lines says so.
+- `box.contact` measures sliding by the least movement of any point of the lower edge, so squash and stretch no longer fails.
+- `light.none` has a `hold` of 1 s, times can be declared dark (`dark` in the intent), and a material may bring its own light.
+- `depth.fight` and `view.hidden` answer UNSURE where a material has no depth test, no depth write, holes or a shader of its own.
+- The film format has the material fields `depth_test`, `depth_write`, `holes`, `own_light` and `inexact`. The recorders for three.js, glTF and Blender write what they know of them.
+- The three.js recorder knows the size of a playing video, light maps, environment maps of a material, displacement maps, clipping planes, and lights in hidden groups.
+- glTF: an offset below 0 and a count that does not fit the file are refused. Notes of a recorder are shown in the report.
+- The verdict of a film is UNSURE when no check failed and any check is UNSURE. It was PASS before.
+- `pixel.flash` measures the area as WCAG 2.2 does: a quarter of any 10 degree field of view, and exactly a quarter passes. It took a quarter of the whole frame before, so it missed smaller flashing areas. New limit `field`.
+- `text.contrast` works out colours only where they can matter. With more than 500 things over and under one text it says UNSURE.
+- The canvas recorder follows `maxWidth` of `fillText` and `strokeText`. It wrote a box that was too wide before.
+- The Blender recorder was run in Blender 5.2.2 and corrected: an object hidden in the viewport only is drawn; one in a collection that is not rendered is not; the distance to a focus object is measured along the line of sight; alpha from a picture and mixes with a transparent shader are holes; a subdivided shape has its own bounds, not those of its cage; a black world gives no light.
+- The header of a film says `"format": 1`, and the JSON report has `tool` and `version`.
+- The canvas and three.js recorders have a test in a real browser. The limits and licences that name a source were read at the source.
+- Rust 1.92 is declared, the oldest version that was tested.
+
+### Changed after a second outside test
+
+- A video file is told by its content before `ffmpeg` starts, and only MP4, MOV, WebM and Matroska are taken. A DASH manifest or a list of files with the ending .mp4 made `ffmpeg` open files in other folders. A movie that keeps its pictures in another file is refused too. See SECURITY.md.
+- glTF: all animations of a file play together. Only the first one was played before, so a fault in the others was missed. `--animation NAME` picks one, and what is left out is named. Two that move one thing in two ways are refused.
+- Fonts are measured. `document.fonts.check` says true for a font that does not exist, so `text.font` passed it. `loaded` of a font may be left out, which gives UNSURE.
+- The canvas recorder follows `Path2D` (calls, SVG path data, `addPath`), `putImageData` and `arcTo`. What it cannot follow is written as unknown and never proves a fault. A card drawn with a `Path2D` gave a false FAIL before.
+- Rounded cards, pills, discs, rings and any other outline are known shapes: `text.contrast`, `text.hidden` and `box.hidden` measure the shape and not its box.
+- `text.contrast` gives INFO for a watermark, a line that is not sung yet, a control that is off, a big quote mark and a big number behind a heading; `text.overlap` leaves such a number out.
+- `text.safe` finds text that drifts or shakes past one side for all of its life. New limit `stay`.
+- `text.font` gives INFO for a font that comes with some systems only. `text.time` tells a counter once, and leaves out the steps of text that is being typed.
+- `frame.still` ends a still stretch at every change. It joined two of them over a change of one frame.
+- `view.hidden` leaves out what cannot lie between the camera and the subject. One minute of film with one subject took 62 s and ended UNSURE; it takes under 0.1 s and passes.
+- `depth.fight` gives UNSURE for two surfaces that look the same. `light.none` gives INFO for a film that is dark until a light comes on.
+- `touch.gap` and `touch.slide` measure a node on a flat mesh or a box, and sinking is not told as sliding.
+- `box.contact` gives UNSURE for a disc that moves along: it may roll.
+- Every UNSURE says what is not known, and why.
+- A set of 166 small films, good ones and ones with a planted fault, is kept in `regression/` and tested.
+- The Blender recorder leaves no `__pycache__` behind. An example page shows how a film gets from a browser onto the disk.
+
+### Changed after a third outside test
+
+- Speed: one-minute films with 40 labels on a map, 60 trees or falling confetti need one to two seconds of processor time; they took 6 to 9. Outlines and shapes that do not change are kept from frame to frame, near things are found in sorted ends and a grid, and the checks run side by side. The report is the same, byte for byte, for any number of cores.
+- A video is measured while `ffmpeg` decodes it, from its luma and colour planes. Luminance follows the exact rule of the colour standard now; the quick conversion of `ffmpeg` was up to 3 codes off.
+- A gap in a video is one picture with its length (`frames` in the film format), not a row of copies. Videos over 24 hours, 200,000 pictures or 36 million pixels a picture are refused. `ffmpeg` 5.1 or newer is needed.
+- `ffmpeg` ends with the program, also when the program is killed. A video that is not read after an hour is refused.
+- `text.contrast` settles rain, confetti and other thin see-through things over a text by the area that they can cover. It counted the tiles around them, several times as much, and said UNSURE.
+- `text.contrast` measures hollow and turned shapes by their outline: a text inside a border, or in the hole of a dimmed screen, is settled now. `text.overlap` settles turned text by its slanted boxes; where these enter each other it says UNSURE and by how much.
+- `text.contrast` judges a text whose ground changes by what the viewer gets. It must be readable for its full reading time at one time, or it is a FAIL. A text with the colour of its ground is not visible: that is INFO before and after it is read, however long, and the message says until when; one that can then be read from one frame to the next is UNSURE. A text that is seen and cannot be read is INFO for a second in one stretch when it, or what it is read against, moves or fades, and a FAIL when that takes longer or comes at once. It gave INFO for all of these. The reason for an UNSURE names the thing whose edge runs through the text, and not the page behind it.
+- An error text of ffmpeg or ffprobe is passed on without the memory addresses in it, so a broken video gives the same message on every run.
+- `text.contrast` knows what a thick line covers: a text that lies wholly in one is read against its colour.
+- `view.hidden`: a floor that a subject stands on is not in front of it. New limit `sole`.
+
+### Not yet
+
+- What docs/DESIGN.md, section 10, leaves out. The open points before a release are in its section 11.

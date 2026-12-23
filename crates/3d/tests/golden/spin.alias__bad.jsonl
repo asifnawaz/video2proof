@@ -1,0 +1,8 @@
+{"type":"header","format":1,"size":[1600,900],"fps":4,"duration":1,"sampling":"frames","clip_z":"neg_one_one"}
+{"type":"node","id":"wheel"}
+{"type":"intent","spins":[{"of":"node:wheel","fold":6,"turns_per_second":0.6}]}
+{"type":"sample","t":0,"nodes":{"wheel":{"world":[1,0,0,0,0,1,0,0,0,0,1,0,0,0,0,1]}}}
+{"type":"sample","t":0.25,"nodes":{"wheel":{"world":[1,0,0,0,0,1,0,0,0,0,1,0,0,0,0,1]}}}
+{"type":"sample","t":0.5,"nodes":{"wheel":{"world":[1,0,0,0,0,1,0,0,0,0,1,0,0,0,0,1]}}}
+{"type":"sample","t":0.75,"nodes":{"wheel":{"world":[1,0,0,0,0,1,0,0,0,0,1,0,0,0,0,1]}}}
+{"type":"end","samples":4}

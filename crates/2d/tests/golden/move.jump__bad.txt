@@ -1,0 +1,4 @@
+INFO  move.jump  0.400-0.500 s  line 7
+      op:bus moves 600 px in one frame, and 220 px is 0.1 of the diagonal
+      fix: add frames in between, ease the move, or mark the cut in the header
+PASS  1 checks: 0 pass, 0 fail, 1 info, 0 unsure, 0 skip; 0 waived

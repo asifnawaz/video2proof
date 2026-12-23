@@ -1,0 +1,4 @@
+FAIL  view.frame  0.750-1.000 s  line 9
+      "node:crate" sticks out of the picture by 7.4 percent, beyond the right edge
+      fix: turn or move the camera toward the subject, widen the lens, or give the subject a from and a to that fit
+FAIL  1 checks: 0 pass, 1 fail, 0 info, 0 unsure, 0 skip; 0 waived

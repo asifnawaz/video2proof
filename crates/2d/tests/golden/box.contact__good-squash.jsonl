@@ -1,0 +1,13 @@
+{"type":"header","format":1,"size":[1080,1920],"fps":10,"duration":1,"sampling":"frames"}
+{"type":"intent","contacts":[{"a":"op:ball","on":"op:road","from":0,"to":1}]}
+{"type":"sample","t":0,"ops":[{"id":"road","kind":"fill","box":[0,1500,1080,420],"paint":[60,60,70,1]},{"id":"ball","kind":"fill","box":[400,1300,200,200],"paint":[230,80,60,1]}]}
+{"type":"sample","t":0.1,"ops":[{"id":"road","kind":"fill","box":[0,1500,1080,420],"paint":[60,60,70,1]},{"id":"ball","kind":"fill","box":[381.359,1331.424,237.282,168.576],"paint":[230,80,60,1]}]}
+{"type":"sample","t":0.2,"ops":[{"id":"road","kind":"fill","box":[0,1500,1080,420],"paint":[60,60,70,1]},{"id":"ball","kind":"fill","box":[386.491,1323.803,227.019,176.197],"paint":[230,80,60,1]}]}
+{"type":"sample","t":0.3,"ops":[{"id":"road","kind":"fill","box":[0,1500,1080,420],"paint":[60,60,70,1]},{"id":"ball","kind":"fill","box":[408.85,1280.58,182.299,219.42],"paint":[230,80,60,1]}]}
+{"type":"sample","t":0.4,"ops":[{"id":"road","kind":"fill","box":[0,1500,1080,420],"paint":[60,60,70,1]},{"id":"ball","kind":"fill","box":[419.923,1250.239,160.153,249.761],"paint":[230,80,60,1]}]}
+{"type":"sample","t":0.5,"ops":[{"id":"road","kind":"fill","box":[0,1500,1080,420],"paint":[60,60,70,1]},{"id":"ball","kind":"fill","box":[405.588,1288.162,188.823,211.838],"paint":[230,80,60,1]}]}
+{"type":"sample","t":0.6,"ops":[{"id":"road","kind":"fill","box":[0,1500,1080,420],"paint":[60,60,70,1]},{"id":"ball","kind":"fill","box":[384.127,1327.398,231.747,172.602],"paint":[230,80,60,1]}]}
+{"type":"sample","t":0.7,"ops":[{"id":"road","kind":"fill","box":[0,1500,1080,420],"paint":[60,60,70,1]},{"id":"ball","kind":"fill","box":[382.908,1329.194,234.184,170.806],"paint":[230,80,60,1]}]}
+{"type":"sample","t":0.8,"ops":[{"id":"road","kind":"fill","box":[0,1500,1080,420],"paint":[60,60,70,1]},{"id":"ball","kind":"fill","box":[403.487,1292.775,193.027,207.225],"paint":[230,80,60,1]}]}
+{"type":"sample","t":0.9,"ops":[{"id":"road","kind":"fill","box":[0,1500,1080,420],"paint":[60,60,70,1]},{"id":"ball","kind":"fill","box":[419.619,1251.186,160.763,248.814],"paint":[230,80,60,1]}]}
+{"type":"end","samples":10}

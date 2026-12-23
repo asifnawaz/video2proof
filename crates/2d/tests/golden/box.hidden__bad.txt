@@ -1,0 +1,4 @@
+FAIL  box.hidden  0.000-1.000 s  line 3
+      "sign" shows at most 38 percent of itself, and at least 60 percent was declared
+      fix: move the subject out from under what covers it, or draw the cover first
+FAIL  1 checks: 0 pass, 1 fail, 0 info, 0 unsure, 0 skip; 0 waived

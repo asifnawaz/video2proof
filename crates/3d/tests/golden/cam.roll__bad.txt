@@ -1,0 +1,4 @@
+FAIL  cam.roll  0.500-1.000 s  line 5
+      the camera leans by 4.50 degrees (limit 2.00), worst at 0.750 s
+      fix: set the roll of the camera to 0, or give look_at the true up direction
+FAIL  1 checks: 0 pass, 1 fail, 0 info, 0 unsure, 0 skip; 0 waived

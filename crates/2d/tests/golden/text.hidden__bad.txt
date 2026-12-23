@@ -1,0 +1,4 @@
+INFO  text.hidden  0.000-1.000 s  line 2
+      "Leaves at nine" is covered over 41 percent of its box by layers painted later
+      fix: draw the text last, or move the cover
+PASS  1 checks: 0 pass, 0 fail, 1 info, 0 unsure, 0 skip; 0 waived

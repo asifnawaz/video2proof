@@ -1,0 +1,4 @@
+FAIL  view.size  0.500-1.000 s  line 8
+      "node:crate" is 6.42 percent of the frame tall (limit 10.00), worst at 0.750 s
+      fix: move the camera closer, use a longer lens, or make the subject larger
+FAIL  1 checks: 0 pass, 1 fail, 0 info, 0 unsure, 0 skip; 0 waived

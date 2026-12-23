@@ -1,0 +1,4 @@
+FAIL  depth.fight  0.500-1.000 s  line 10
+      "poster" and "wall" lie in one depth step on at least 16267 pixels and will flicker (limit 16), worst at 0.500 s
+      fix: move one surface off the other, set a depth offset on the material, or raise near
+FAIL  1 checks: 0 pass, 1 fail, 0 info, 0 unsure, 0 skip; 0 waived

@@ -1,0 +1,4 @@
+FAIL  light.none  1.000-2.000 s  line 7
+      nothing gives light, so "crate" is black
+      fix: add a light or an environment map, use a material that needs no light, or declare the time as dark in the intent
+FAIL  1 checks: 0 pass, 1 fail, 0 info, 0 unsure, 0 skip; 0 waived

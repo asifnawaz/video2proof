@@ -1,0 +1,4 @@
+FAIL  rig.length  0.250-1.000 s  line 4
+      the bone to "thumb" is 75.0 percent longer than at rest (limit 1.0), worst at 0.750 s
+      fix: turn joints and do not move them; bound the reach of inverse kinematics; or declare the rig not rigid when it should stretch
+FAIL  1 checks: 0 pass, 1 fail, 0 info, 0 unsure, 0 skip; 0 waived

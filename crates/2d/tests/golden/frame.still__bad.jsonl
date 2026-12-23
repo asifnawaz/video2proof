@@ -1,0 +1,10 @@
+{"type":"header","format":1,"size":[1080,1920],"fps":2,"duration":4,"sampling":"frames"}
+{"type":"sample","t":0,"ops":[{"id":"sky","kind":"fill","box":[0,0,1080,1920],"paint":[20,30,60,1]},{"id":"bus","kind":"fill","box":[100,1300,300,200],"paint":[230,80,60,1]}]}
+{"type":"sample","t":0.5,"ops":[{"id":"sky","kind":"fill","box":[0,0,1080,1920],"paint":[20,30,60,1]},{"id":"bus","kind":"fill","box":[100,1300,300,200],"paint":[230,80,60,1]}]}
+{"type":"sample","t":1,"ops":[{"id":"sky","kind":"fill","box":[0,0,1080,1920],"paint":[20,30,60,1]},{"id":"bus","kind":"fill","box":[100,1300,300,200],"paint":[230,80,60,1]}]}
+{"type":"sample","t":1.5,"ops":[{"id":"sky","kind":"fill","box":[0,0,1080,1920],"paint":[20,30,60,1]},{"id":"bus","kind":"fill","box":[100,1300,300,200],"paint":[230,80,60,1]}]}
+{"type":"sample","t":2,"ops":[{"id":"sky","kind":"fill","box":[0,0,1080,1920],"paint":[20,30,60,1]},{"id":"bus","kind":"fill","box":[100,1300,300,200],"paint":[230,80,60,1]}]}
+{"type":"sample","t":2.5,"ops":[{"id":"sky","kind":"fill","box":[0,0,1080,1920],"paint":[20,30,60,1]},{"id":"bus","kind":"fill","box":[100,1300,300,200],"paint":[230,80,60,1]}]}
+{"type":"sample","t":3,"ops":[{"id":"sky","kind":"fill","box":[0,0,1080,1920],"paint":[20,30,60,1]},{"id":"bus","kind":"fill","box":[100,1300,300,200],"paint":[230,80,60,1]}]}
+{"type":"sample","t":3.5,"ops":[{"id":"sky","kind":"fill","box":[0,0,1080,1920],"paint":[20,30,60,1]},{"id":"bus","kind":"fill","box":[100,1300,300,200],"paint":[230,80,60,1]}]}
+{"type":"end","samples":8}

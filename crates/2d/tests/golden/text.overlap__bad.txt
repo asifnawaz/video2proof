@@ -1,0 +1,4 @@
+FAIL  text.overlap  0.000-1.000 s  line 2
+      "Leaves at nine" and "Platform 4" overlap by 41.0 px (90,343 360x41), and 16.0 px is the most for font sizes 96.0 and 64.0
+      fix: move one of them, or end the first before the second appears
+FAIL  1 checks: 0 pass, 1 fail, 0 info, 0 unsure, 0 skip; 0 waived

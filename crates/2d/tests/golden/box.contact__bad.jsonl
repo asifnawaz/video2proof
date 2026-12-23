@@ -1,0 +1,13 @@
+{"type":"header","format":1,"size":[1080,1920],"fps":10,"duration":1,"sampling":"frames"}
+{"type":"intent","contacts":[{"a":"op:ball","on":"op:road","from":0,"to":1}]}
+{"type":"sample","t":0,"ops":[{"id":"road","kind":"fill","box":[0,1500,1080,420],"paint":[60,60,70,1]},{"id":"ball","kind":"fill","box":[300,1300,200,200],"paint":[230,80,60,1]}]}
+{"type":"sample","t":0.1,"ops":[{"id":"road","kind":"fill","box":[0,1500,1080,420],"paint":[60,60,70,1]},{"id":"ball","kind":"fill","box":[304,1300,200,200],"paint":[230,80,60,1]}]}
+{"type":"sample","t":0.2,"ops":[{"id":"road","kind":"fill","box":[0,1500,1080,420],"paint":[60,60,70,1]},{"id":"ball","kind":"fill","box":[308,1300,200,200],"paint":[230,80,60,1]}]}
+{"type":"sample","t":0.3,"ops":[{"id":"road","kind":"fill","box":[0,1500,1080,420],"paint":[60,60,70,1]},{"id":"ball","kind":"fill","box":[312,1300,200,200],"paint":[230,80,60,1]}]}
+{"type":"sample","t":0.4,"ops":[{"id":"road","kind":"fill","box":[0,1500,1080,420],"paint":[60,60,70,1]},{"id":"ball","kind":"fill","box":[316,1300,200,200],"paint":[230,80,60,1]}]}
+{"type":"sample","t":0.5,"ops":[{"id":"road","kind":"fill","box":[0,1500,1080,420],"paint":[60,60,70,1]},{"id":"ball","kind":"fill","box":[320,1300,200,200],"paint":[230,80,60,1]}]}
+{"type":"sample","t":0.6,"ops":[{"id":"road","kind":"fill","box":[0,1500,1080,420],"paint":[60,60,70,1]},{"id":"ball","kind":"fill","box":[324,1300,200,200],"paint":[230,80,60,1]}]}
+{"type":"sample","t":0.7,"ops":[{"id":"road","kind":"fill","box":[0,1500,1080,420],"paint":[60,60,70,1]},{"id":"ball","kind":"fill","box":[328,1300,200,200],"paint":[230,80,60,1]}]}
+{"type":"sample","t":0.8,"ops":[{"id":"road","kind":"fill","box":[0,1500,1080,420],"paint":[60,60,70,1]},{"id":"ball","kind":"fill","box":[332,1300,200,200],"paint":[230,80,60,1]}]}
+{"type":"sample","t":0.9,"ops":[{"id":"road","kind":"fill","box":[0,1500,1080,420],"paint":[60,60,70,1]},{"id":"ball","kind":"fill","box":[336,1300,200,200],"paint":[230,80,60,1]}]}
+{"type":"end","samples":10}

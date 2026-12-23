@@ -1,0 +1,4 @@
+FAIL  box.apart  0.600-1.000 s  line 9
+      "bus" (760,1300 300x200) and "tree" (900,1000 120x500) overlap by 120.0 px, and were declared apart
+      fix: move one of them away, or end one of them before the other arrives
+FAIL  1 checks: 0 pass, 1 fail, 0 info, 0 unsure, 0 skip; 0 waived

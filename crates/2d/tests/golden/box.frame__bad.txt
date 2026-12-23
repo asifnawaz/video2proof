@@ -1,0 +1,4 @@
+FAIL  box.frame  0.500-1.000 s  line 8
+      "bus" reaches 180.0 px past the right edge of the frame and was declared whole
+      fix: move the subject into the frame, or declare that it may leave: leave frame out of the subject
+FAIL  1 checks: 0 pass, 1 fail, 0 info, 0 unsure, 0 skip; 0 waived

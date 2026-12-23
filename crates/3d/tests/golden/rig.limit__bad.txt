@@ -1,0 +1,4 @@
+FAIL  rig.limit  0.750-1.000 s  line 6
+      "thumb" turns to 90.0 degrees about its axis (limits 0.0 to 60.0)
+      fix: clamp the joint, or correct the axis: it is given in the space of the joint at rest
+FAIL  1 checks: 0 pass, 1 fail, 0 info, 0 unsure, 0 skip; 0 waived

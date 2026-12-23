@@ -1,0 +1,24 @@
+//! Checks on 2D operations and on decoded pixels. See docs/DESIGN.md, section 5.
+//! To add a check, write it in one of the files below and list it in that file's checks().
+use film_core::contract::Check;
+
+pub mod boxes;
+pub mod frame;
+pub mod geom;
+pub mod ground;
+pub mod legible;
+pub mod pixels;
+#[cfg(test)]
+mod rig;
+pub mod shape;
+pub mod shown;
+pub mod sweep;
+pub mod text;
+pub mod track;
+
+pub fn checks() -> Vec<Box<dyn Check>> {
+    [text::checks(), legible::checks(), boxes::checks(), frame::checks(), pixels::checks()]
+        .into_iter()
+        .flatten()
+        .collect()
+}

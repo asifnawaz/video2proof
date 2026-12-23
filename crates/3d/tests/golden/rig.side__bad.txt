@@ -1,0 +1,4 @@
+FAIL  rig.side  0.500-1.000 s  line 5
+      "thumb" sits 106 degrees away from where "wrist" holds it at rest (limit 10)
+      fix: keep the translation of the joint at rest and only turn it; do not scale by -1 to make the other hand, but build a mirrored rig with its own rest pose
+FAIL  1 checks: 0 pass, 1 fail, 0 info, 0 unsure, 0 skip; 0 waived

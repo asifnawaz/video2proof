@@ -1,0 +1,46 @@
+<!doctype html>
+<meta charset="utf-8" />
+<title>A canvas page that records itself</title>
+<!--
+  A page gets its film onto the disk in one of two ways. A page that loads modules needs a server, for example
+      python3 -m http.server 8000        in the top folder of this repository
+  and then http://127.0.0.1:8000/examples/canvas2d/page.html
+  1. By hand: press the button, and the browser saves film.jsonl among the downloads.
+  2. By a script that drives the browser: call the function film() of the page and write what it gives, as in
+      writeFileSync('film.jsonl', await page.evaluate(() => film()))        (Playwright and Puppeteer)
+-->
+<canvas width="640" height="360"></canvas>
+<p><button>Save the film</button></p>
+<script type="module">
+  // before any code that makes a Path2D: a path made earlier has a shape that the recorder cannot know
+  import { Canvas2DRecorder } from '../../recorders/js/canvas2d.mjs';
+
+  const canvas = document.querySelector('canvas'), size = [canvas.width, canvas.height], fps = 30, duration = 3;
+  let tag = () => {}; // names what is drawn next, while a film is made
+
+  /** Draws the frame at t seconds, from t alone. */
+  function draw(c, t) {
+    tag('sky'); c.fillStyle = '#14203c'; c.fillRect(0, 0, 640, 360);
+    tag('road'); c.fillStyle = '#50505a'; c.fillRect(0, 290, 640, 70);
+    tag('car'); c.fillStyle = '#e6503c'; c.beginPath(); c.roundRect(40 + 130 * t, 240, 120, 50, 12); c.fill();
+    tag('title'); c.fillStyle = '#ffffff'; c.font = '600 44px sans-serif'; c.fillText('Leaves at nine', 48, 90);
+  }
+
+  window.film = async () => {
+    const rec = new Canvas2DRecorder({ size, fps, duration, ctx: canvas.getContext('2d') });
+    tag = (id) => rec.tag(id);
+    try { await rec.record(draw); } finally { tag = () => {}; }
+    const film = rec.film();
+    film.intent({ subjects: [{ of: 'op:car', frame: 'whole' }], contacts: [{ a: 'op:car', on: 'op:road', from: 0, to: duration, slide: 1000 }] });
+    return film.toJSONL();
+  };
+  document.querySelector('button').onclick = async () => {
+    const a = document.createElement('a');
+    a.href = URL.createObjectURL(new Blob([await window.film()], { type: 'application/jsonl' }));
+    a.download = 'film.jsonl'; a.click();
+    setTimeout(() => URL.revokeObjectURL(a.href), 10000);
+  };
+  const start = performance.now();
+  const show = (now) => { draw(canvas.getContext('2d'), ((now - start) / 1000) % duration); requestAnimationFrame(show); };
+  requestAnimationFrame(show);
+</script>

@@ -1,0 +1,1 @@
+PASS  1 checks: 1 pass, 0 fail, 0 info, 0 unsure, 0 skip; 0 waived

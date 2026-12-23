@@ -1,0 +1,4 @@
+FAIL  texture.missing  0.000-1.000 s  line 5
+      texture "wood.png" (map) of material "crate" did not load, on "crate"
+      fix: wait for all textures before the first frame, and check the path of the file
+FAIL  1 checks: 0 pass, 1 fail, 0 info, 0 unsure, 0 skip; 0 waived

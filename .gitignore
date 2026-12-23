@@ -1,0 +1,14 @@
+/target
+**/*.rs.bk
+.DS_Store
+node_modules/
+__pycache__/
+# working notes, never published
+/.work/
+# films and reports made while testing
+/out/
+*.mp4
+*.mov
+*.webm
+*.mkv
+*.sarif

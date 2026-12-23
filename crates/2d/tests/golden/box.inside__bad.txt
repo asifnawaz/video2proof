@@ -1,0 +1,4 @@
+FAIL  box.inside  0.000-1.000 s  line 3
+      "label" (120,902 500x49) reaches 120.0 px past the right edge of "card" (100,880 400x100), and was declared inside
+      fix: move or shrink the inner box, or make the outer box larger
+FAIL  1 checks: 0 pass, 1 fail, 0 info, 0 unsure, 0 skip; 0 waived

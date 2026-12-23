@@ -1,0 +1,13 @@
+{"type":"header","format":1,"size":[1080,1920],"fps":10,"duration":1,"sampling":"frames"}
+{"type":"intent","apart":[{"a":"op:bus","b":"op:tree"}]}
+{"type":"sample","t":0,"ops":[{"id":"sky","kind":"fill","box":[0,0,1080,1920],"paint":[20,30,60,1]},{"id":"tree","kind":"fill","box":[900,1000,120,500],"paint":[40,140,80,1]},{"id":"bus","kind":"fill","box":[400,1300,300,200],"paint":[230,80,60,1]}]}
+{"type":"sample","t":0.1,"ops":[{"id":"sky","kind":"fill","box":[0,0,1080,1920],"paint":[20,30,60,1]},{"id":"tree","kind":"fill","box":[900,1000,120,500],"paint":[40,140,80,1]},{"id":"bus","kind":"fill","box":[440,1300,300,200],"paint":[230,80,60,1]}]}
+{"type":"sample","t":0.2,"ops":[{"id":"sky","kind":"fill","box":[0,0,1080,1920],"paint":[20,30,60,1]},{"id":"tree","kind":"fill","box":[900,1000,120,500],"paint":[40,140,80,1]},{"id":"bus","kind":"fill","box":[480,1300,300,200],"paint":[230,80,60,1]}]}
+{"type":"sample","t":0.3,"ops":[{"id":"sky","kind":"fill","box":[0,0,1080,1920],"paint":[20,30,60,1]},{"id":"tree","kind":"fill","box":[900,1000,120,500],"paint":[40,140,80,1]},{"id":"bus","kind":"fill","box":[520,1300,300,200],"paint":[230,80,60,1]}]}
+{"type":"sample","t":0.4,"ops":[{"id":"sky","kind":"fill","box":[0,0,1080,1920],"paint":[20,30,60,1]},{"id":"tree","kind":"fill","box":[900,1000,120,500],"paint":[40,140,80,1]},{"id":"bus","kind":"fill","box":[560,1300,300,200],"paint":[230,80,60,1]}]}
+{"type":"sample","t":0.5,"ops":[{"id":"sky","kind":"fill","box":[0,0,1080,1920],"paint":[20,30,60,1]},{"id":"tree","kind":"fill","box":[900,1000,120,500],"paint":[40,140,80,1]},{"id":"bus","kind":"fill","box":[600,1300,300,200],"paint":[230,80,60,1]}]}
+{"type":"sample","t":0.6,"ops":[{"id":"sky","kind":"fill","box":[0,0,1080,1920],"paint":[20,30,60,1]},{"id":"tree","kind":"fill","box":[900,1000,120,500],"paint":[40,140,80,1]},{"id":"bus","kind":"fill","box":[640,1300,300,200],"paint":[230,80,60,1]}]}
+{"type":"sample","t":0.7,"ops":[{"id":"sky","kind":"fill","box":[0,0,1080,1920],"paint":[20,30,60,1]},{"id":"tree","kind":"fill","box":[900,1000,120,500],"paint":[40,140,80,1]},{"id":"bus","kind":"fill","box":[680,1300,300,200],"paint":[230,80,60,1]}]}
+{"type":"sample","t":0.8,"ops":[{"id":"sky","kind":"fill","box":[0,0,1080,1920],"paint":[20,30,60,1]},{"id":"tree","kind":"fill","box":[900,1000,120,500],"paint":[40,140,80,1]},{"id":"bus","kind":"fill","box":[720,1300,300,200],"paint":[230,80,60,1]}]}
+{"type":"sample","t":0.9,"ops":[{"id":"sky","kind":"fill","box":[0,0,1080,1920],"paint":[20,30,60,1]},{"id":"tree","kind":"fill","box":[900,1000,120,500],"paint":[40,140,80,1]},{"id":"bus","kind":"fill","box":[760,1300,300,200],"paint":[230,80,60,1]}]}
+{"type":"end","samples":10}

@@ -1,0 +1,4 @@
+{"type":"header","format":1,"size":[1080,1920],"fps":30,"duration":2,"sampling":"sparse","safe":{"text":[64,268,952,980]}}
+{"type":"sample","t":0,"ops":[{"id":"title","kind":"text","box":[90,300,700,84],"text":{"string":"Leaves at nine","px":96}},{"id":"note","kind":"text","box":[90,1200,500,60],"text":{"string":"Platform 4","px":64}}]}
+{"type":"sample","t":1,"ops":[{"id":"title","kind":"text","box":[90,300,700,84],"text":{"string":"Leaves at nine","px":96}},{"id":"note","kind":"text","box":[90,1200,500,60],"text":{"string":"Platform 4","px":64}}]}
+{"type":"end","samples":2}

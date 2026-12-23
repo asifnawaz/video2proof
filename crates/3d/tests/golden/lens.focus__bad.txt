@@ -1,0 +1,4 @@
+FAIL  lens.focus  0.500-1.000 s  line 8
+      "node:crate" is out of focus: focus at 2.750 m, its nearest part to that at 4.500 m, blur circle 1/272 of the diagonal (limit 1/1500), worst at 0.750 s
+      fix: put the focus distance on the subject, or use a higher f-number
+FAIL  1 checks: 0 pass, 1 fail, 0 info, 0 unsure, 0 skip; 0 waived

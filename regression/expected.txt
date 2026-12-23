@@ -1,0 +1,170 @@
+# What the engine must say about the films in regression/films. make.mjs records the films, this list is written by hand.
+# film | profile | what it must say
+#   good films: "nothing", or "unsure" and the check that cannot settle it. FAIL is never right.
+#   bad films: the check that must FAIL and from when to when the fault was planted, in seconds. No other check may FAIL.
+2d/bad-apart | wide | box.apart 1.6 2.67
+2d/bad-contact | wide | box.contact 1.5 3
+2d/bad-contrast | wide | text.contrast 1.5 3
+2d/bad-contrast_round | wide | text.contrast 0 3
+2d/bad-font | wide | text.font 0 1
+2d/bad-frame | wide | box.frame 2.06 3
+2d/bad-hidden | wide | box.hidden 1 2
+2d/bad-inside | wide | box.inside 1.4 3; text.contrast 1.4 3
+2d/bad-late_dark | wide | text.contrast 0 2
+2d/bad-map_label | wide | text.safe 2.4 4
+2d/bad-out_read_05 | wide | text.contrast 0.5 3
+2d/bad-overlap | wide | text.overlap 1.2 2.2
+2d/bad-pale_circle_13 | wide | text.contrast 0 1.3
+2d/bad-pale_jump_in | wide | text.contrast 0 1.5
+2d/bad-pale_jump_in_drifts | wide | text.contrast 0 0.7
+2d/bad-pale_jump_out | wide | text.contrast 1.5 2.4
+2d/bad-pale_out_13 | wide | text.contrast 1.5 2.7
+2d/bad-pale_panel_13 | wide | text.contrast 0 1.3
+2d/bad-pale_wipe_13 | wide | text.contrast 0 1.3
+2d/bad-reveal_circle_05_cut | wide | text.contrast 0 0.5
+2d/bad-reveal_circle_08_cut | wide | text.contrast 0 0.8
+2d/bad-reveal_circle_10_cut | wide | text.contrast 0 1
+2d/bad-reveal_circle_13_cut | wide | text.contrast 0 1.3
+2d/bad-reveal_page_242 | wide | text.contrast 0 2.5
+2d/bad-reveal_panel_05_cut | wide | text.contrast 0 0.5
+2d/bad-reveal_panel_08_cut | wide | text.contrast 0 0.8
+2d/bad-reveal_panel_10_cut | wide | text.contrast 0 1
+2d/bad-reveal_panel_13_cut | wide | text.contrast 0 1.3
+2d/bad-reveal_wipe_05_cut | wide | text.contrast 0 0.5
+2d/bad-reveal_wipe_08_cut | wide | text.contrast 0 0.8
+2d/bad-reveal_wipe_10_cut | wide | text.contrast 0 1
+2d/bad-reveal_wipe_13_cut | wide | text.contrast 0 1.3
+2d/bad-safe | vertical | text.safe 1 3
+2d/bad-safe_drift | vertical | text.safe 0 4
+2d/bad-safe_shake | vertical | text.safe 0 4
+2d/good-bordered_quote | wide | nothing
+2d/good-bounce2d | wide | nothing
+2d/good-car_drive | wide | unsure box.contact
+2d/good-chart | wide | nothing
+2d/good-circle_badge | - | nothing
+2d/good-clock_tight | wide | nothing
+2d/good-credits | wide | nothing
+2d/good-crossfade | wide | nothing
+2d/good-crossfade_both | wide | nothing
+2d/good-drop_shadow_dup | wide | nothing
+2d/good-dropcap | wide | nothing
+2d/good-elevator | wide | nothing
+2d/good-eq_bars | wide | nothing
+2d/good-fast_wipe_short_word | wide | nothing
+2d/good-fastcuts | wide | nothing
+2d/good-flipcard | wide | nothing
+2d/good-font_stack | wide | nothing
+2d/good-ghost_solid | - | nothing
+2d/good-ghostnum | wide | nothing
+2d/good-glow | wide | nothing
+2d/good-gradient_text | wide | nothing
+2d/good-handheld | wide | nothing
+2d/good-jump_in | wide | unsure text.contrast
+2d/good-jump_in_drifts | wide | unsure text.contrast
+2d/good-jump_out | wide | nothing
+2d/good-karaoke_pill | vertical | nothing
+2d/good-karaoke_wipe | vertical | nothing
+2d/good-letters | wide | nothing
+2d/good-lower_third | wide | nothing
+2d/good-lyrics | vertical | nothing
+2d/good-marker | wide | nothing
+2d/good-mask_title | wide | nothing
+2d/good-odometer | wide | nothing
+2d/good-out_read_06 | wide | nothing
+2d/good-outline_ghost | wide | nothing
+2d/good-pale_circle_05 | wide | nothing
+2d/good-pale_circle_08 | wide | nothing
+2d/good-pale_circle_10 | wide | nothing
+2d/good-pale_on_twos | wide | nothing
+2d/good-pale_out_08 | wide | nothing
+2d/good-pale_panel_05 | wide | nothing
+2d/good-pale_panel_08 | wide | nothing
+2d/good-pale_panel_10 | wide | nothing
+2d/good-pale_twice | wide | nothing
+2d/good-pale_wipe_05 | wide | nothing
+2d/good-pale_wipe_08 | wide | nothing
+2d/good-pale_wipe_10 | wide | nothing
+2d/good-path2d_card | - | nothing
+2d/good-photo_scrim | vertical | unsure text.contrast
+2d/good-pill_button | - | nothing
+2d/good-pip | wide | nothing
+2d/good-price | wide | nothing
+2d/good-putimage | - | nothing
+2d/good-quote_mark | wide | nothing
+2d/good-quote_solid | - | nothing
+2d/good-reels_ui | vertical | nothing
+2d/good-reveal_after_3s | wide | nothing
+2d/good-reveal_circle_05 | wide | nothing
+2d/good-reveal_circle_08 | wide | nothing
+2d/good-reveal_circle_10 | wide | nothing
+2d/good-reveal_circle_13 | wide | nothing
+2d/good-reveal_page_250 | wide | nothing
+2d/good-reveal_panel_05 | wide | nothing
+2d/good-reveal_panel_08 | wide | nothing
+2d/good-reveal_panel_10 | wide | nothing
+2d/good-reveal_panel_13 | wide | nothing
+2d/good-reveal_wipe_05 | wide | nothing
+2d/good-reveal_wipe_08 | wide | nothing
+2d/good-reveal_wipe_10 | wide | nothing
+2d/good-reveal_wipe_13 | wide | nothing
+2d/good-rgb_split | wide | unsure text.contrast
+2d/good-ring_letters | vertical | nothing
+2d/good-scramble | wide | nothing
+2d/good-speech_bubbles | vertical | nothing
+2d/good-split | wide | nothing
+2d/good-spotlight_hole | wide | nothing
+2d/good-stack_cards | vertical | nothing
+2d/good-stroke_caption | vertical | nothing
+2d/good-subtitle_two | wide | nothing
+2d/good-superscript | wide | nothing
+2d/good-text_swap | wide | nothing
+2d/good-textbehind | vertical | nothing
+2d/good-themeflip | wide | nothing
+2d/good-tight_descenders | wide | nothing
+2d/good-typewriter | wide | nothing
+2d/good-ui_disabled | vertical | nothing
+2d/good-vert_scroll_list | vertical | nothing
+2d/good-walker2d | wide | nothing
+2d/good-watermark | wide | nothing
+2d/good-whippan | wide | nothing
+2d/good-wipe_compare | wide | nothing
+2d/good-wordpop | vertical | nothing
+2d/good-year_counter | wide | nothing
+2d/good-zoom_through | wide | nothing
+3d/bad-fight | - | depth.fight 0 2
+3d/bad-frame | - | view.frame 2.3 3
+3d/bad-hidden | - | view.hidden 1.2 1.8
+3d/bad-knee | - | rig.limit 1.25 3
+3d/bad-light | - | light.none 1 4
+3d/bad-sink | - | touch.gap 1 2
+3d/bad-slide | - | touch.slide 1.57 3
+3d/bad-solids | - | solid.overlap 1.4 3
+3d/bad-tex | - | texture.missing 0 1
+3d/bad-wall | - | cam.solid 1.375 1.5
+3d/good-car_follow | - | nothing
+3d/good-cutaway | - | unsure view.hidden
+3d/good-cuts | - | nothing
+3d/good-dawn | - | nothing
+3d/good-decal_nodepth | - | nothing
+3d/good-dolly_zoom | - | nothing
+3d/good-doorway | - | nothing
+3d/good-elevator | - | nothing
+3d/good-forest_fog | - | nothing
+3d/good-glass | - | nothing
+3d/good-handheld_room | - | nothing
+3d/good-hud | - | unsure view.hidden
+3d/good-instanced | - | nothing
+3d/good-iso_ortho | - | nothing
+3d/good-lamp_on_late | - | nothing
+3d/good-leaves | - | unsure view.hidden
+3d/good-lightmap | - | nothing
+3d/good-lshape_house | - | unsure depth.fight
+3d/good-mat_env | - | nothing
+3d/good-mirror | - | nothing
+3d/good-night_street | - | nothing
+3d/good-orbit_product | - | nothing
+3d/good-road_decals | - | nothing
+3d/good-shadow_catcher | - | nothing
+3d/good-textures | - | nothing
+3d/good-underwater | - | nothing
+3d/good-walker | - | unsure view.hidden

@@ -1,0 +1,4 @@
+INFO  pixel.black  0.000-1.000 s  line 2
+      the picture is black for 1.0 s (0.5 s is the most)
+      fix: draw something, or shorten the gap
+PASS  1 checks: 0 pass, 0 fail, 1 info, 0 unsure, 0 skip; 0 waived

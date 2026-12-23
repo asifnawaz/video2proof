@@ -1,0 +1,4 @@
+INFO  text.size  0.000-1.000 s  line 2
+      "Mind the gap" is set at 24.0 px, and 38.4 px (0.02 of the frame height) is the least
+      fix: make the text larger
+PASS  1 checks: 0 pass, 0 fail, 1 info, 0 unsure, 0 skip; 0 waived

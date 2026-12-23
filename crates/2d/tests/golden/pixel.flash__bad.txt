@@ -1,0 +1,4 @@
+FAIL  pixel.flash  0.100-1.000 s  line 3
+      100 percent of a 10 degree field of view flashes more than three times in a second (up to 4 flashes in one second)
+      fix: slow the flicker to three flashes a second or fewer, lower the contrast of the flicker below 0.10, or keep it under a quarter of any third of the picture
+FAIL  1 checks: 0 pass, 1 fail, 0 info, 0 unsure, 0 skip; 0 waived

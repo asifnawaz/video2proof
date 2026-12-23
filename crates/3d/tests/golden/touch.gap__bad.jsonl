@@ -1,0 +1,9 @@
+{"type":"header","format":1,"size":[1600,900],"fps":4,"duration":1,"sampling":"frames","clip_z":"neg_one_one"}
+{"type":"ground","id":"floor","point":[0,0,0],"normal":[0,1,0]}
+{"type":"rig","id":"hand","rigid":true,"joints":[{"name":"foot","rest":[1,0,0,0,0,1,0,0,0,0,1,0,0,0,0,1]}]}
+{"type":"intent","contacts":[{"a":"joint:hand/foot","on":"ground:floor","from":0,"to":1,"offset":0.1}]}
+{"type":"sample","t":0,"rigs":{"hand":[[1,0,0,0,0,1,0,0,0,0,1,0,0,0.1,0,1]]}}
+{"type":"sample","t":0.25,"rigs":{"hand":[[1,0,0,0,0,1,0,0,0,0,1,0,0,0.15,0,1]]}}
+{"type":"sample","t":0.5,"rigs":{"hand":[[1,0,0,0,0,1,0,0,0,0,1,0,0,0.2,0,1]]}}
+{"type":"sample","t":0.75,"rigs":{"hand":[[1,0,0,0,0,1,0,0,0,0,1,0,0,0.25,0,1]]}}
+{"type":"end","samples":4}

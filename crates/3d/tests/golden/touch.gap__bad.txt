@@ -1,0 +1,4 @@
+FAIL  touch.gap  0.250-1.000 s  line 6
+      "joint:hand/foot" on "ground:floor" floats by 0.1500 m (limit 0.0200), worst at 0.750 s
+      fix: move the foot, or its target for inverse kinematics, onto the surface; set offset to the height of the joint over the sole; or shorten the time of the contact
+FAIL  1 checks: 0 pass, 1 fail, 0 info, 0 unsure, 0 skip; 0 waived

@@ -1,0 +1,4 @@
+FAIL  box.size  0.000-1.000 s  line 3
+      "bird" is 40.0 px tall in the frame, and at least 96.0 px (0.05 of the frame height) was declared
+      fix: make the subject larger, or lower min_height if it may be small
+FAIL  1 checks: 0 pass, 1 fail, 0 info, 0 unsure, 0 skip; 0 waived

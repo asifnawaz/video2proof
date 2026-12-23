@@ -1,0 +1,4 @@
+FAIL  cam.near  0.750-1.000 s  line 9
+      the near plane cuts "crate" open along 346.4 percent of the frame height, 0.100 m before the camera
+      fix: move the camera back, or make near smaller
+FAIL  1 checks: 0 pass, 1 fail, 0 info, 0 unsure, 0 skip; 0 waived

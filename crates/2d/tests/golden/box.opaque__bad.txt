@@ -1,0 +1,4 @@
+FAIL  box.opaque  0.000-1.000 s  line 3
+      "card" has an alpha of 0.50 at most, and was declared opaque (at least 0.95)
+      fix: raise the alpha, or declare the subject without opaque if the fade is meant
+FAIL  1 checks: 0 pass, 1 fail, 0 info, 0 unsure, 0 skip; 0 waived

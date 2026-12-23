@@ -1,0 +1,13 @@
+[package]
+name = "video2proof-2d"
+description = "2D and pixel checks of video2proof, a checker for videos made by code"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+
+[dependencies]
+film-core.workspace = true
+
+[lints]
+workspace = true

@@ -1,0 +1,4 @@
+INFO  text.time  0.000-0.500 s  line 2
+      "The next one leaves at ten" has 26 characters and stays 0.50 s, which is 52.0 characters a second (20 is the most)
+      fix: keep the text longer, or say less
+PASS  1 checks: 0 pass, 0 fail, 1 info, 0 unsure, 0 skip; 0 waived

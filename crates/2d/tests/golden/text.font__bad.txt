@@ -1,0 +1,4 @@
+FAIL  text.font  0.000-1.000 s  line 2
+      "Leaves at nine" is set in Inter, which was not there, so another font was drawn
+      fix: load the font before recording, or name a font that is installed
+FAIL  1 checks: 0 pass, 1 fail, 0 info, 0 unsure, 0 skip; 0 waived

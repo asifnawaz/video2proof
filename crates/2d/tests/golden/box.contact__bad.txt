@@ -1,0 +1,4 @@
+FAIL  box.contact  0.100-1.000 s  line 4
+      "ball" has slid 36.0 px along "road" since it landed, and was declared in contact (limit 1.0 px)
+      fix: move a so that its lower edge meets the top of on, or end the contact before it lifts
+FAIL  1 checks: 0 pass, 1 fail, 0 info, 0 unsure, 0 skip; 0 waived

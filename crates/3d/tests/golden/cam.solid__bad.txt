@@ -1,0 +1,4 @@
+FAIL  cam.solid  0.145-0.155 s  line 4
+      the camera passes through solid "wall", 0.050 m from its nearest face at 0.150 s
+      fix: move the camera path around the solid, or take the mark solid off a thing that is hollow. If the picture cuts there, declare the cut (cuts in the header, or cut(t) of the recorder)
+FAIL  1 checks: 0 pass, 1 fail, 0 info, 0 unsure, 0 skip; 0 waived

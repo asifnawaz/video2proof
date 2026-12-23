@@ -1,0 +1,14 @@
+[package]
+name = "video2proof-record"
+description = "Recorders of video2proof: glTF, GLB and video to a film"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+
+[dependencies]
+film-core.workspace = true
+serde_json.workspace = true
+
+[lints]
+workspace = true

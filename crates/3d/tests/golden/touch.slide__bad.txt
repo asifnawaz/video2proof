@@ -1,0 +1,4 @@
+FAIL  touch.slide  0.250-1.000 s  line 6
+      "joint:hand/foot" on "ground:floor" slid 0.3000 m from where it landed (limit 0.0200), worst at 0.750 s
+      fix: lock the foot in the space of the floor for the time of the contact, or match the speed of the body to the steps
+FAIL  1 checks: 0 pass, 1 fail, 0 info, 0 unsure, 0 skip; 0 waived

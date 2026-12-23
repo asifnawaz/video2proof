@@ -1,0 +1,4 @@
+INFO  pixel.freeze  0.400-3.000 s  line 7
+      the picture does not change for 2.5 s (2.0 s is the most)
+      fix: move something, or cut the held frame
+PASS  1 checks: 0 pass, 0 fail, 1 info, 0 unsure, 0 skip; 0 waived

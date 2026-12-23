@@ -1,0 +1,12 @@
+{"type":"header","format":1,"size":[1080,1920],"fps":10,"duration":1,"sampling":"frames"}
+{"type":"sample","t":0,"pixels":{"cols":2,"rows":2,"lum":[0.7,0.7,0.7,0.7],"white":0.4,"black":0}}
+{"type":"sample","t":0.1,"pixels":{"cols":2,"rows":2,"lum":[0.7,0.7,0.7,0.7],"white":0.4,"black":0,"diff":3}}
+{"type":"sample","t":0.2,"pixels":{"cols":2,"rows":2,"lum":[0.7,0.7,0.7,0.7],"white":0.4,"black":0,"diff":3}}
+{"type":"sample","t":0.3,"pixels":{"cols":2,"rows":2,"lum":[0.7,0.7,0.7,0.7],"white":0.4,"black":0,"diff":3}}
+{"type":"sample","t":0.4,"pixels":{"cols":2,"rows":2,"lum":[0.7,0.7,0.7,0.7],"white":0.4,"black":0,"diff":3}}
+{"type":"sample","t":0.5,"pixels":{"cols":2,"rows":2,"lum":[0.7,0.7,0.7,0.7],"white":0.4,"black":0,"diff":3}}
+{"type":"sample","t":0.6,"pixels":{"cols":2,"rows":2,"lum":[0.7,0.7,0.7,0.7],"white":0.4,"black":0,"diff":3}}
+{"type":"sample","t":0.7,"pixels":{"cols":2,"rows":2,"lum":[0.7,0.7,0.7,0.7],"white":0.4,"black":0,"diff":3}}
+{"type":"sample","t":0.8,"pixels":{"cols":2,"rows":2,"lum":[0.7,0.7,0.7,0.7],"white":0.4,"black":0,"diff":3}}
+{"type":"sample","t":0.9,"pixels":{"cols":2,"rows":2,"lum":[0.7,0.7,0.7,0.7],"white":0.4,"black":0,"diff":3}}
+{"type":"end","samples":10}

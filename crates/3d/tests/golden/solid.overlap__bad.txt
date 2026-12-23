@@ -1,0 +1,4 @@
+FAIL  solid.overlap  0.500-1.000 s  line 10
+      solids "crate" and "shelf" are 0.4000 m into each other (limit 0.0050), worst at 0.750 s
+      fix: move one of them, or take the mark solid off a thing that is hollow
+FAIL  1 checks: 0 pass, 1 fail, 0 info, 0 unsure, 0 skip; 0 waived

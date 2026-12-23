@@ -1,0 +1,13 @@
+{"type":"header","format":1,"size":[1080,1920],"fps":10,"duration":1,"sampling":"frames"}
+{"type":"intent","subjects":[{"of":"op:card","opaque":true}]}
+{"type":"sample","t":0,"ops":[{"id":"sky","kind":"fill","box":[0,0,1080,1920],"paint":[20,30,60,1]},{"id":"card","kind":"fill","box":[100,880,640,100],"paint":[255,255,255,1],"alpha":0.5}]}
+{"type":"sample","t":0.1,"ops":[{"id":"sky","kind":"fill","box":[0,0,1080,1920],"paint":[20,30,60,1]},{"id":"card","kind":"fill","box":[100,880,640,100],"paint":[255,255,255,1],"alpha":0.5}]}
+{"type":"sample","t":0.2,"ops":[{"id":"sky","kind":"fill","box":[0,0,1080,1920],"paint":[20,30,60,1]},{"id":"card","kind":"fill","box":[100,880,640,100],"paint":[255,255,255,1],"alpha":0.5}]}
+{"type":"sample","t":0.3,"ops":[{"id":"sky","kind":"fill","box":[0,0,1080,1920],"paint":[20,30,60,1]},{"id":"card","kind":"fill","box":[100,880,640,100],"paint":[255,255,255,1],"alpha":0.5}]}
+{"type":"sample","t":0.4,"ops":[{"id":"sky","kind":"fill","box":[0,0,1080,1920],"paint":[20,30,60,1]},{"id":"card","kind":"fill","box":[100,880,640,100],"paint":[255,255,255,1],"alpha":0.5}]}
+{"type":"sample","t":0.5,"ops":[{"id":"sky","kind":"fill","box":[0,0,1080,1920],"paint":[20,30,60,1]},{"id":"card","kind":"fill","box":[100,880,640,100],"paint":[255,255,255,1],"alpha":0.5}]}
+{"type":"sample","t":0.6,"ops":[{"id":"sky","kind":"fill","box":[0,0,1080,1920],"paint":[20,30,60,1]},{"id":"card","kind":"fill","box":[100,880,640,100],"paint":[255,255,255,1],"alpha":0.5}]}
+{"type":"sample","t":0.7,"ops":[{"id":"sky","kind":"fill","box":[0,0,1080,1920],"paint":[20,30,60,1]},{"id":"card","kind":"fill","box":[100,880,640,100],"paint":[255,255,255,1],"alpha":0.5}]}
+{"type":"sample","t":0.8,"ops":[{"id":"sky","kind":"fill","box":[0,0,1080,1920],"paint":[20,30,60,1]},{"id":"card","kind":"fill","box":[100,880,640,100],"paint":[255,255,255,1],"alpha":0.5}]}
+{"type":"sample","t":0.9,"ops":[{"id":"sky","kind":"fill","box":[0,0,1080,1920],"paint":[20,30,60,1]},{"id":"card","kind":"fill","box":[100,880,640,100],"paint":[255,255,255,1],"alpha":0.5}]}
+{"type":"end","samples":10}

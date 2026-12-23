@@ -1,0 +1,4 @@
+FAIL  view.hidden  0.500-1.000 s  line 11
+      at most 0.0 percent of "node:crate" is seen (limit 50.0), worst at 0.750 s
+      fix: move the camera or the thing in front, or let the subject be hidden by giving it a from and a to
+FAIL  1 checks: 0 pass, 1 fail, 0 info, 0 unsure, 0 skip; 0 waived
