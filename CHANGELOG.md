@@ -6,7 +6,8 @@ All notable changes are written here. The format follows Keep a Changelog; versi
 
 ### Added
 
-- `text.last`: when texts that came one after another leave together, the ones that came last must have been settled long enough to be read. A caption page that is taken away just after its last word appeared passed every check before, since `text.time` judges each text alone. INFO with its default limit of 0.25 s for each word, FAIL with your own. A word that lights up over a line that already stands counts as read with the line, and single letters are left out. That makes 42 checks: 33 that can report FAIL and 9 that report INFO.
+- `text.last`: when texts that came one after another leave together, the ones that came last must have been settled long enough to be read. A caption page that is taken away just after its last word appeared passed every check before, since `text.time` judges each text alone. INFO with its default limit of 0.25 s for each word, FAIL with your own. A word that lights up over a line that already stands counts as read with the line, and single letters are left out.
+- `frame.seam`: two backdrops of nearly one colour that meet in a level line across the upper part of the frame, or a gradient that changes its colour at once there. It reads the operations, not the pixels, and compares both sides in 40 places over the width (CIE76). INFO with its default step of 3.5, FAIL with your own. That makes 43 checks: 34 that can report FAIL and 9 that report INFO.
 
 ### Changed
 

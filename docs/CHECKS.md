@@ -1,6 +1,6 @@
 # Checks
 
-There are 42 checks in this version: 33 can report FAIL and 9 report INFO. Each has a page with its limits and their sources, why a finding is right, what it does not see, its tests and a real run. The table and the pages are written from what the program itself says (`video2proof explain --all`), and a test fails when they differ.
+There are 43 checks in this version: 34 can report FAIL and 9 report INFO. Each has a page with its limits and their sources, why a finding is right, what it does not see, its tests and a real run. The table and the pages are written from what the program itself says (`video2proof explain --all`), and a test fails when they differ.
 
 <!-- table -->
 | check | grade | law |
@@ -18,6 +18,7 @@ There are 42 checks in this version: 33 can report FAIL and 9 report INFO. Each 
 | [`cam.solid`](checks/cam.solid.md) | FAIL | The camera is never inside a solid, and does not pass through one between two frames. |
 | [`depth.fight`](checks/depth.fight.md) | FAIL | Two surfaces that look different do not share one step of the depth buffer where they are seen. |
 | [`frame.blank`](checks/frame.blank.md) | INFO | The frame does not stay without a visible operation for as long as blank seconds. |
+| [`frame.seam`](checks/frame.seam.md) | FAIL | In the upper part of the frame no straight level line runs over most of the width, for hold seconds, at which one backdrop gives way to another whose colour is a little different. |
 | [`frame.still`](checks/frame.still.md) | INFO | The operations of the frame do not stay exactly the same for as long as still seconds. |
 | [`lens.focus`](checks/lens.focus.md) | FAIL | A subject declared sharp has a part that is in focus. |
 | [`light.none`](checks/light.none.md) | FAIL | While a material that needs light is drawn, something gives light, apart from moments shorter than hold, a dark start and times that are declared dark. |
@@ -52,7 +53,7 @@ There are 42 checks in this version: 33 can report FAIL and 9 report INFO. Each 
 ## Grades
 
 - **FAIL** can be reported only when the check has a stated law, a unit test on a known-good and a known-bad film, and a property test against a slow second method. The runner lowers any finding above the grade of its law, and a test in the command line crate fails the build when a FAIL law lacks its three tests (`good_`, `bad_`, `prop_`).
-- **INFO** is a fact worth a look, with no claim that it is wrong. `text.last`, `text.size` and `text.time` give INFO with their default limit, and FAIL only with a limit that you set yourself.
+- **INFO** is a fact worth a look, with no claim that it is wrong. `frame.seam`, `text.last`, `text.size` and `text.time` give INFO with their default limit, and FAIL only with a limit that you set yourself.
 - **UNSURE**: the recording cannot settle the law, or a would-be FAIL lies within its own error bound. The reason is printed.
 - **SKIP**: the film lacks what the check needs. A check that tested nothing is SKIP, never PASS.
 - **PASS**: the check tested something and found nothing.

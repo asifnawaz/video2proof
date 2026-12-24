@@ -11,6 +11,7 @@ pub mod page;
 pub mod pixels;
 #[cfg(test)]
 mod rig;
+pub mod seam;
 pub mod shape;
 pub mod shown;
 pub mod sweep;
@@ -18,8 +19,16 @@ pub mod text;
 pub mod track;
 
 pub fn checks() -> Vec<Box<dyn Check>> {
-    [text::checks(), legible::checks(), page::checks(), boxes::checks(), frame::checks(), pixels::checks()]
-        .into_iter()
-        .flatten()
-        .collect()
+    [
+        text::checks(),
+        legible::checks(),
+        page::checks(),
+        boxes::checks(),
+        frame::checks(),
+        seam::checks(),
+        pixels::checks(),
+    ]
+    .into_iter()
+    .flatten()
+    .collect()
 }

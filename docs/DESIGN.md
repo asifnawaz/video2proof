@@ -371,6 +371,7 @@ The tables give the plan of each check. The page of the check in [checks/](check
 | `box.inside` | FAIL | A declared inner box stays in its outer box. | `tol`, default 0.5 px | linear, exact |
 | `box.contact` | FAIL | The lower edge of `a` rests on the upper edge of `on`, over it, without sliding. | gap 1 px, slide 1 px (choice), or the user's | linear, exact |
 | `frame.still` | INFO | Nothing changes for a long time. | 3 s (choice) | exact on ops |
+| `frame.seam` | FAIL if stated | Two backdrops of nearly one colour do not meet in a level line across the upper part of the frame. | a CIE76 step of 3.5 to 11 (Mahy 1994 for 2.3; choice); the default gives INFO, the user's own number FAIL | exact in 40 places over the width |
 | `frame.blank` | INFO | No operation is visible. | 0.5 s (choice) | exact at samples |
 | `move.jump` | INFO | An operation moves more than a share of the frame in one frame with no cut. | 0.1 of the diagonal (choice) | exact at samples |
 | `pixel.flash` | FAIL | No more than three flashes in any one second over more than a quarter of a 10 degree field of view. | WCAG 2.2 SC 2.3.1: two opposite luminance changes of 0.10 or more, darker state under 0.80. The field is 341 x 256 px of a 1024 x 768 screen that the film fills (WCAG, note 1) | enumeration on cell means, at samples |
@@ -545,7 +546,7 @@ The folder of a crate is its name without `video2proof-`; the program is in `cli
 |---|---|
 | sound, lip sync, captions against speech | a different input; no law ready |
 | a score for beauty or quality | taste. Weights learned on one body of work say little about another |
-| "too plain", "too little detail", flat areas, colour seams | in our trials 6 to 10 of 20 such findings were right. Not good enough |
+| "too plain", "too little detail", flat areas, colour seams found from pixels | in our trials 6 to 10 of 20 such findings were right. Not good enough. `frame.seam` reads one kind of seam from the operations: a level line between two backdrops |
 | finding people, faces, hands, or the main subject by itself | a guess. Subjects are declared |
 | headroom, thirds, good composition | conventions that good films break |
 | natural hands and thumbs | joint angles alone do not decide it. Declared limits are checked |

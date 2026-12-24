@@ -62,6 +62,21 @@ impl Range {
     }
 }
 
+/// CIE L*a*b* of an sRGB colour under D65: lightness 0 to 100, and two axes of colour.
+pub fn lab(c: Rgb) -> [f64; 3] {
+    let [r, g, b] = c.map(linear);
+    let f = |v: f64| if v > 216.0 / 24389.0 { v.cbrt() } else { (24389.0 / 27.0 * v + 16.0) / 116.0 };
+    let x = f((0.4124 * r + 0.3576 * g + 0.1805 * b) / 0.95047);
+    let y = f(0.2126 * r + 0.7152 * g + 0.0722 * b);
+    let z = f((0.0193 * r + 0.1192 * g + 0.9505 * b) / 1.08883);
+    [116.0 * y - 16.0, 500.0 * (x - y), 200.0 * (y - z)]
+}
+/// The CIE76 difference between two sRGB colours: their distance in L*a*b*. About 2.3 is the least an eye tells apart.
+pub fn delta_e(a: Rgb, b: Rgb) -> f64 {
+    let (a, b) = (lab(a), lab(b));
+    ((a[0] - b[0]).powi(2) + (a[1] - b[1]).powi(2) + (a[2] - b[2]).powi(2)).sqrt()
+}
+
 /// Smallest and largest contrast between two luminance ranges.
 pub fn contrast_range(a: (f64, f64), b: (f64, f64)) -> (f64, f64) {
     let least = if a.0 <= b.1 && b.0 <= a.1 { 1.0 } else { contrast(a.0, b.1).min(contrast(a.1, b.0)) };

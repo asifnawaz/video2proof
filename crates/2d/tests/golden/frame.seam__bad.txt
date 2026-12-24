@@ -1,0 +1,4 @@
+INFO  frame.seam  0.000-1.000 s  line 2
+      a level line at y 700 runs over the backdrop: #96bedc above it and #9ec8e8 below it differ by 3.7 (3.5 is seen)
+      fix: give both backdrops the same colour where they meet, or let one gradient run over both
+PASS  1 checks: 0 pass, 0 fail, 1 info, 0 unsure, 0 skip; 0 waived

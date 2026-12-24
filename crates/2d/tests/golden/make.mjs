@@ -55,6 +55,8 @@ film('box.inside__bad', { intent: { inside: [{ a: 'op:label', b: 'op:card' }] },
 film('box.contact__bad', { intent: contact, at: (t) => [road, fill('ball', [300 + 40 * t, 1300, 200, 200], red)] });
 film('frame.still__bad', { fps: 2, duration: 4, at: still(sky, fill('bus', [100, 1300, 300, 200], red)) });
 film('frame.blank__bad', { duration: 2, at: (t) => (t < 1 ? [sky] : []) });
+// a sky of two fills that were meant to be one colour
+film('frame.seam__bad', { at: still(fill('sky', [0, 0, 1080, 700], [150, 190, 220, 1]), fill('haze', [0, 700, 1080, 1220], [158, 200, 232, 1])) });
 film('move.jump__bad', { at: (t) => [sky, fill('bus', [t < 0.5 ? 100 : 700, 1300, 300, 200], red)] });
 const grid = (v, more = {}) => ({ pixels: { cols: 2, rows: 2, lum: [v, v, v, v], white: 0, black: 0, ...more } });
 film('pixel.flash__bad', { at: (t, k) => grid(k % 2 ? 0.9 : 0.1, k ? { diff: 90 } : {}) });
