@@ -249,6 +249,7 @@ export class Canvas2DRecorder {
     this.fontLoaded = o.fontLoaded || ((f, texts) => this._provenFont(f, texts));
     this.families = new Map(); // family -> { first: what was known when it was first used, texts: some of what is set in it }
     this.notes = new Map(); // text -> count
+    this.bad = new Map(); // the calls and properties that were given a number that is not finite -> where first
     this.samples = [];
     this.ops = null;
     this.t = null;
@@ -261,6 +262,14 @@ export class Canvas2DRecorder {
   }
 
   note(text) { this.notes.set(text, (this.notes.get(text) || 0) + 1); }
+  /** A call or a property that was given a number that is not finite. A browser draws nothing for the call and keeps the old value, without a word. */
+  _numbers(name, values) {
+    const wrong = values.find((v) => (typeof v === 'number' ? !Number.isFinite(v) : typeof v === 'string' && /\bNaN\b|\bInfinity\b/.test(v)));
+    if (wrong === undefined || this.bad.has(name)) return;
+    const at = this.t === null ? '' : ' at ' + Math.round(this.t * 1e3) / 1e3 + ' s', on = this.tagId === undefined ? '' : ', drawing ' + this.tagId;
+    this.bad.set(name, name + ' was given ' + (typeof wrong === 'string' ? '"' + wrong + '"' : wrong) + ' (first' + at + on + ')');
+    this.note(this.bad.get(name) + ': a browser leaves it out');
+  }
 
   /** Name what is drawn next. tag('id') holds until tag(null); tag('id', fn) holds while fn runs. */
   tag(id, fn) {
@@ -306,6 +315,11 @@ export class Canvas2DRecorder {
     if (this.notes.size) h.ext = { ...(h.ext || {}), recorder_notes: [...this.notes].map(([t, n]) => t + ' (' + n + ' times)') };
     const f = new Film(h);
     for (const s of this.samples) f.sample(s.t, { ops: s.ops });
+    const text = f.toJSONL.bind(f), bad = [...this.bad.values()].slice(0, 5).join('; ');
+    f.toJSONL = () => {
+      // say which call it was: the film only knows that a number is wrong
+      try { return text(); } catch (e) { throw bad && /not finite/.test(e.message) ? new Error(e.message + '. ' + bad) : e; }
+    };
     return f;
   }
 
@@ -684,6 +698,7 @@ export class Canvas2DRecorder {
     for (const name of PATH_CALLS) methods[name] = (...a) => { add[name](...a); return fwd(name, a); };
     const handler = {
       get(_, prop) {
+        if (NUMBERS.has(prop)) return (...a) => { R._numbers(prop + '()', a.slice(prop === 'fillText' || prop === 'strokeText' ? 1 : 0)); return methods[prop](...a); };
         if (prop in methods) return methods[prop];
         if (prop in STATE_OF) return R.s[STATE_OF[prop]];
         if (prop === 'recorder') return rec;
@@ -698,6 +713,7 @@ export class Canvas2DRecorder {
         return undefined;
       },
       set(_, prop, v) {
+        if (typeof v === 'number' || typeof v === 'string') R._numbers(String(prop), [v]);
         if (prop in STATE_OF) {
           R.s[STATE_OF[prop]] = v;
           if (R.real) R.real[prop] = R._unwrap(v);
@@ -751,6 +767,11 @@ export class Canvas2DRecorder {
   }
 }
 
+// the calls that take numbers
+const NUMBERS = new Set([
+  ...['moveTo', 'lineTo', 'rect', 'roundRect', 'arc', 'arcTo', 'ellipse', 'quadraticCurveTo', 'bezierCurveTo', 'translate', 'scale', 'rotate'],
+  ...['transform', 'setTransform', 'fillRect', 'strokeRect', 'clearRect', 'fillText', 'strokeText', 'drawImage'],
+]);
 const UNSEEN = 'a Path2D that was made before this recorder was loaded: its shape is not known';
 function grow(b, e) { return [b[0] - e, b[1] - e, b[2] + e, b[3] + e]; }
 function isRect(p) {

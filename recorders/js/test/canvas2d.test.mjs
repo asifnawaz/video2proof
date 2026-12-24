@@ -281,3 +281,20 @@ test('parseColor and parseFont', () => {
   assert.deepEqual(parseFont('italic 600 2em/1.2 "Inter Tight", sans-serif'), { px: 32, weight: 600, family: 'Inter Tight' });
   assert.equal(parseFont('big serif'), null);
 });
+
+test('bad: a number that is not finite is refused with the name of the call and its second', () => {
+  const draw = (f) => { const r = mk(); r.endFrame(); r.beginFrame(0.05); f(r.ctx, r); r.endFrame(); return r; };
+  const eye = draw((c, r) => { r.tag('eye'); c.beginPath(); c.ellipse(NaN, 5, 3, 3, 0, 0, 7); c.fill(); });
+  assert.throws(() => eye.film().toJSONL(), /not finite.*ellipse\(\) was given NaN \(first at 0\.05 s, drawing eye\)/);
+  assert.throws(() => draw((c) => { c.globalAlpha = 0 / 0; c.fillRect(0, 0, 5, 5); }).film().toJSONL(), /globalAlpha was given NaN/);
+  assert.throws(() => draw((c) => { c.translate(1 / 0, 0); c.fillRect(0, 0, 5, 5); }).film().toJSONL(), /translate\(\) was given Infinity/);
+});
+
+test('good: a bad number that spoils no operation is a note, and a film without one has none', () => {
+  const run = (f) => { const r = mk(); f(r.ctx); r.endFrame(); return JSON.parse(r.film().toJSONL().split('\n')[0]).ext?.recorder_notes || []; };
+  assert.match(run((c) => { c.beginPath(); c.moveTo(NaN, 1); c.beginPath(); c.fillRect(0, 0, 5, 5); })[0], /moveTo\(\) was given NaN.*a browser leaves it out/);
+  assert.match(run((c) => { c.fillStyle = 'rgba(NaN, 0, 0, 1)'; c.fillRect(0, 0, 5, 5); })[0], /fillStyle was given "rgba\(NaN/);
+  assert.deepEqual(run((c) => { c.font = '12px serif'; c.fillStyle = '#123456'; c.fillRect(0, 0, 5, 5); c.setTransform(1, 0, 0, 1, 0, 0); }), []);
+  // a text may hold the word
+  assert.ok(!run((c) => { c.font = '12px serif'; c.fillText('NaN', 5, 20); }).some((n) => /was given/.test(n)));
+});

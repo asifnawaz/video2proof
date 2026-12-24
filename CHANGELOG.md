@@ -8,6 +8,10 @@ All notable changes are written here. The format follows Keep a Changelog; versi
 
 - `text.last`: when texts that came one after another leave together, the ones that came last must have been settled long enough to be read. A caption page that is taken away just after its last word appeared passed every check before, since `text.time` judges each text alone. INFO with its default limit of 0.25 s for each word, FAIL with your own. A word that lights up over a line that already stands counts as read with the line, and single letters are left out. That makes 42 checks: 33 that can report FAIL and 9 that report INFO.
 
+### Changed
+
+- The canvas recorder names the call when a number is not finite: "ellipse() was given NaN (first at 5 s, drawing eye)". It only said that some number in the film was wrong. A bad number that spoils no operation, such as a colour with NaN in it, is a note in the report; it went by without a word before.
+
 ## 0.1.0
 
 ### Added
