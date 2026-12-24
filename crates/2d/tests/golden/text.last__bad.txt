@@ -1,0 +1,4 @@
+INFO  text.last  1.200-1.400 s  line 14
+      "nine" is settled for 0.20 s before it leaves at 1.40 s with the 3 texts that came before it (0.25 s is the least)
+      fix: let the page stand until its last word has been read, or start the next page with that word
+PASS  1 checks: 0 pass, 0 fail, 1 info, 0 unsure, 0 skip; 0 waived

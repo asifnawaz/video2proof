@@ -32,4 +32,4 @@ If that button is missing, the maintainer has not turned the feature on. Open an
 
 ## Supported versions
 
-Only the newest 0.1.x.
+Only the newest 0.2.x.

@@ -44,7 +44,7 @@ Exit code 0 only says that there is no FAIL: the verdict may still be UNSURE. Us
 1. Fix the video, not the check. Do not add a waiver (`[[waive]]` in video2proof.toml) unless the user says the fault is wanted; a waiver needs a reason and stays visible in the output.
 2. Do not edit a limit to make a FAIL go away. Limits have sources; `video2proof explain ID` shows them.
 3. Declare intent honestly. A film says which things are subjects, which touch, which stay apart. Do not declare what is not true so that a check is skipped.
-4. There are 41 checks, and in most films many are SKIP, since they need a camera, lights, pixels or declared intent. A good result means that the checks counted under `pass` passed, nothing more. `video2proof explain --all` lists them; docs/checks has a page for each.
+4. There are 42 checks, and in most films many are SKIP, since they need a camera, lights, pixels or declared intent. A good result means that the checks counted under `pass` passed, nothing more. `video2proof explain --all` lists them; docs/checks has a page for each.
 5. Declare the intent that you know: subjects, contacts, what stays apart, a scene that is meant to be dark. Put it in the film or in video2proof.toml (docs/FORMAT.md, section 6). Name the operations (`rec.tag('title')`) and meshes that it mentions.
 6. Declare every hard cut (`cuts` in the header, `cut(t)` or a new camera id in a recorder). A cut that is not declared looks like a camera that flies through walls.
 

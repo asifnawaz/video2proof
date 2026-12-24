@@ -33,18 +33,18 @@ fn px(x: f64) -> String {
 fn rect_text(r: Rect) -> String {
     format!("{:.0},{:.0} {:.0}x{:.0}", r[0], r[1], r[2], r[3])
 }
-fn name_of(o: &Op) -> String {
+pub fn name_of(o: &Op) -> String {
     match &o.id {
         Some(i) => format!("op:{i}"),
         None => format!("text:{}", string(o)),
     }
 }
 /// where the text shows: its box cut by its clip; a box with no size when nothing is left
-fn shows(o: &Op) -> Rect {
+pub fn shows(o: &Op) -> Rect {
     region(o).unwrap_or([o.bbox[0], o.bbox[1], 0.0, 0.0])
 }
 /// the alpha floor above which a track is settled, and its peak
-fn floor_of(t: &Track, film: &Film) -> (f64, f64) {
+pub fn floor_of(t: &Track, film: &Film) -> (f64, f64) {
     let peak = t.steps.iter().map(|s| alpha(s.get(film))).fold(0.0, f64::max);
     (peak, peak * SETTLED * (1.0 - 1e-9))
 }

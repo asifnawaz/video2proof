@@ -6,7 +6,7 @@ It works them out from geometry, colour and time, not from opinion. A recording 
 
 It does not judge taste. It says "this text leaves the safe zone from 0.000 to 3.000 s" or "the camera passes through the pillar at 0.950 s", and it says UNSURE or SKIP when the recording cannot settle a law.
 
-Status: version 0.1, early. There are 41 checks for 2D, 3D and pixels ([docs/CHECKS.md](docs/CHECKS.md)), and recorders for canvas 2D, three.js, Blender, glTF and video files. See [What does not work](#what-does-not-work) before you rely on it.
+Status: version 0.2, early. There are 42 checks for 2D, 3D and pixels ([docs/CHECKS.md](docs/CHECKS.md)), and recorders for canvas 2D, three.js, Blender, glTF and video files. See [What does not work](#what-does-not-work) before you rely on it.
 
 ## A real result
 
@@ -45,13 +45,13 @@ With all checks, the same two films and the same films with the faults repaired:
 
 ```text
 $ video2proof check examples/bad-2d.jsonl | tail -1
-FAIL  41 checks: 6 pass, 11 fail, 0 info, 0 unsure, 24 skip; 0 waived
+FAIL  42 checks: 6 pass, 11 fail, 0 info, 0 unsure, 25 skip; 0 waived
 $ video2proof check examples/good-2d.jsonl | tail -1
-PASS  41 checks: 17 pass, 0 fail, 0 info, 0 unsure, 24 skip; 0 waived
+PASS  42 checks: 17 pass, 0 fail, 0 info, 0 unsure, 25 skip; 0 waived
 $ video2proof check examples/bad-3d.jsonl | tail -1
-FAIL  41 checks: 6 pass, 11 fail, 0 info, 0 unsure, 24 skip; 0 waived
+FAIL  42 checks: 6 pass, 11 fail, 0 info, 0 unsure, 25 skip; 0 waived
 $ video2proof check examples/good-3d.jsonl | tail -1
-PASS  41 checks: 17 pass, 0 fail, 0 info, 0 unsure, 24 skip; 0 waived
+PASS  42 checks: 17 pass, 0 fail, 0 info, 0 unsure, 25 skip; 0 waived
 ```
 
 A check is skipped when the film lacks what it needs: a 2D film has no camera, so the 3D checks have nothing to test. The report names the reason for each.
@@ -154,7 +154,7 @@ $ video2proof check examples/bad-2d.jsonl --format json | node docs/examples/fix
 changed the film for: box.apart, box.contact, box.frame, box.hidden, box.inside, box.opaque, box.size, text.contrast, text.font, text.overlap, text.safe
 $ video2proof check /tmp/video2proof-fixed.jsonl > /tmp/video2proof-fixed.txt; echo "exit $?"; tail -1 /tmp/video2proof-fixed.txt
 exit 0
-PASS  41 checks: 17 pass, 0 fail, 0 info, 0 unsure, 24 skip; 0 waived
+PASS  42 checks: 17 pass, 0 fail, 0 info, 0 unsure, 25 skip; 0 waived
 ```
 
 ## A 3D example
@@ -173,7 +173,7 @@ The camera moves 0.15 m between those two samples. Its straight path crosses the
 
 ## What is checked
 
-[docs/CHECKS.md](docs/CHECKS.md) lists all 41 checks, with one page for each: its law, its limits and where they come from, why a finding is right, what it cannot see, and a real run. A check can say FAIL only if it has a stated law, a test on a known-good and a known-bad film, and a property test against a slow second method. Otherwise it is at most INFO. A check that tested nothing says SKIP, never PASS.
+[docs/CHECKS.md](docs/CHECKS.md) lists all 42 checks, with one page for each: its law, its limits and where they come from, why a finding is right, what it cannot see, and a real run. A check can say FAIL only if it has a stated law, a test on a known-good and a known-bad film, and a property test against a slow second method. Otherwise it is at most INFO. A check that tested nothing says SKIP, never PASS.
 
 ## What does not work
 

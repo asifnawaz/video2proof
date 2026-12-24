@@ -1,6 +1,6 @@
 # Checks
 
-There are 41 checks in this version: 32 can report FAIL and 9 report INFO. Each has a page with its limits and their sources, why a finding is right, what it does not see, its tests and a real run. The table and the pages are written from what the program itself says (`video2proof explain --all`), and a test fails when they differ.
+There are 42 checks in this version: 33 can report FAIL and 9 report INFO. Each has a page with its limits and their sources, why a finding is right, what it does not see, its tests and a real run. The table and the pages are written from what the program itself says (`video2proof explain --all`), and a test fails when they differ.
 
 <!-- table -->
 | check | grade | law |
@@ -36,6 +36,7 @@ There are 41 checks in this version: 32 can report FAIL and 9 report INFO. Each 
 | [`text.contrast`](checks/text.contrast.md) | FAIL | Settled text that is meant to be read now has no tenth of its ink box on which its WCAG contrast ratio against what lies under it is under 3. |
 | [`text.font`](checks/text.font.md) | FAIL | The first font family named by a text is there, as far as the recording can tell. |
 | [`text.hidden`](checks/text.hidden.md) | INFO | Settled text is not covered by solid layers painted later over 5 to 95 percent of its ink box. |
+| [`text.last`](checks/text.last.md) | FAIL | When texts that came one after another leave together, each one that came after at least two of the others was settled for at least read seconds for each of its words. |
 | [`text.overlap`](checks/text.overlap.md) | FAIL | Two different settled texts, neither of them faint nor a pale backdrop of the other, do not overlap by more than a quarter of the smaller font size, unless an opaque layer lies between them. |
 | [`text.safe`](checks/text.safe.md) | FAIL | Text that rests and is settled lies inside the declared safe rectangle, and so does, at some time, text that drifts through the picture. |
 | [`text.size`](checks/text.size.md) | FAIL | Settled text has a font size of at least min_share of the frame height. |
@@ -51,7 +52,7 @@ There are 41 checks in this version: 32 can report FAIL and 9 report INFO. Each 
 ## Grades
 
 - **FAIL** can be reported only when the check has a stated law, a unit test on a known-good and a known-bad film, and a property test against a slow second method. The runner lowers any finding above the grade of its law, and a test in the command line crate fails the build when a FAIL law lacks its three tests (`good_`, `bad_`, `prop_`).
-- **INFO** is a fact worth a look, with no claim that it is wrong. `text.size` and `text.time` give INFO with their default limit, and FAIL only with a limit that you set yourself.
+- **INFO** is a fact worth a look, with no claim that it is wrong. `text.last`, `text.size` and `text.time` give INFO with their default limit, and FAIL only with a limit that you set yourself.
 - **UNSURE**: the recording cannot settle the law, or a would-be FAIL lies within its own error bound. The reason is printed.
 - **SKIP**: the film lacks what the check needs. A check that tested nothing is SKIP, never PASS.
 - **PASS**: the check tested something and found nothing.

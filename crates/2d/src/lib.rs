@@ -7,6 +7,7 @@ pub mod frame;
 pub mod geom;
 pub mod ground;
 pub mod legible;
+pub mod page;
 pub mod pixels;
 #[cfg(test)]
 mod rig;
@@ -17,7 +18,7 @@ pub mod text;
 pub mod track;
 
 pub fn checks() -> Vec<Box<dyn Check>> {
-    [text::checks(), legible::checks(), boxes::checks(), frame::checks(), pixels::checks()]
+    [text::checks(), legible::checks(), page::checks(), boxes::checks(), frame::checks(), pixels::checks()]
         .into_iter()
         .flatten()
         .collect()

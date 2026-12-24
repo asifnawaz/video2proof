@@ -38,7 +38,7 @@ FAIL  text.overlap  0.000-3.000 s  line 3
       "Leaves at nine" and "Platform 4" overlap by 41.0 px (90,343 360x41), and 16.0 px is the most for font sizes 96.0 and 64.0
 FAIL  text.safe  0.000-3.000 s  line 3
       "Tickets on board" reaches 408.0 px past the bottom of the safe zone 64,268 952x980 (from the film)
-FAIL  41 checks: 6 pass, 11 fail, 0 info, 0 unsure, 24 skip; 0 waived
+FAIL  42 checks: 6 pass, 11 fail, 0 info, 0 unsure, 25 skip; 0 waived
 ```
 
 ```text
@@ -65,7 +65,7 @@ FAIL  view.hidden  0.000-2.000 s  line 17
       at most 0.0 percent of "node:vase" is seen (limit 60.0)
 FAIL  view.size  0.000-2.000 s  line 17
       "node:coin" is 1.87 percent of the frame tall (limit 20.00), worst at 0.000 s
-FAIL  41 checks: 6 pass, 11 fail, 0 info, 0 unsure, 24 skip; 0 waived
+FAIL  42 checks: 6 pass, 11 fail, 0 info, 0 unsure, 25 skip; 0 waived
 ```
 
 

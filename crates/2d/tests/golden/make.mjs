@@ -33,12 +33,18 @@ film('text.contrast__good-pale-number', { header: { background: dark }, at: stil
 const contact = { contacts: [{ a: 'op:ball', on: 'op:road', from: 0, to: 1 }] }, road = fill('road', [0, 1500, 1080, 420], [60, 60, 70, 1]);
 film('box.contact__good-squash', { intent: contact, at: (t) => { const w = 200 + 40 * Math.sin(12 * t), h = 40000 / w; return [road, fill('ball', [500 - w / 2, 1500 - h, w, h], red)]; } });
 
+// words that light up over their line, which can be read all the time: the last one is lit for a moment only
+const lit = [['Boats', 90, 170], ['leave', 280, 150], ['at', 450, 60], ['nine', 530, 130]];
+film('text.last__good-lit', { duration: 2, at: (t, k) => (k < 14 ? [sky, text('line', 'Boats leave at nine', 90, 900, 570, 64, [130, 140, 170, 1]), ...lit.filter((_, i) => k >= 4 * i).map(([s, x, w]) => text('lit-' + s, s, x, 900, w, 64))] : [sky]) });
+
 // ---------- bad films ----------
 film('text.overlap__bad', { at: still(sky, text('title', 'Leaves at nine', 90, 300, 700, 96), text('stop', 'Platform 4', 90, 343, 360, 64)) });
 film('text.contrast__bad', { at: still(sky, text('faint', 'Next one at ten', 90, 600, 560, 64, [70, 80, 110, 1])) });
 film('text.font__bad', { header: { fonts: [{ family: 'Inter', loaded: false }] }, at: still(sky, text('title', 'Leaves at nine', 90, 300, 700, 96)) });
 film('text.size__bad', { at: still(sky, text('note', 'Mind the gap', 90, 900, 200, 24)) });
 film('text.time__bad', { duration: 2, at: (t) => (t < 0.5 ? [sky, text('note', 'The next one leaves at ten', 90, 900, 800, 64)] : [sky]) });
+// the last word comes at 1.2 s and the page is gone at 1.4 s
+film('text.last__bad', { duration: 2, at: (t, k) => (k < 14 ? [sky, ...lit.filter((_, i) => k >= 4 * i).map(([s, x, w]) => text(s, s, x, 900, w, 64))] : [sky]) });
 film('text.hidden__bad', { at: still(sky, text('title', 'Leaves at nine', 90, 300, 700, 96), fill('card', [500, 250, 500, 300], red)) });
 film('box.frame__bad', { intent: { subjects: [{ of: 'op:bus', frame: 'whole' }] }, at: (t) => [sky, fill('bus', [600 + 400 * t, 1300, 300, 200], red)] });
 film('box.size__bad', { intent: { subjects: [{ of: 'op:bird', min_height: 0.05 }] }, at: still(sky, fill('bird', [500, 760, 80, 40], white)) });
