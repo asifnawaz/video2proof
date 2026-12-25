@@ -65,6 +65,9 @@ fn good_white_then_black_clip_gives_the_expected_statistics() {
     for (k, p) in px.iter().enumerate() {
         let (lum, white, black) = if k < 5 { (1.0, 1.0, 0.0) } else { (0.0, 0.0, 1.0) };
         assert!(p.lum.iter().all(|v| (v - lum).abs() < 0.02), "frame {k}: {:?}", &p.lum[..3]);
+        let t = p.tiles.as_ref().unwrap();
+        assert_eq!((t.cols, t.rows, t.luma.len()), (30, 23, 690));
+        assert!(t.luma.iter().all(|v| *v == (lum * 2550.0) as u16), "frame {k}: {:?}", &t.luma[..3]);
         assert!(
             (p.white - white).abs() < 1e-9 && (p.black - black).abs() < 1e-9,
             "frame {k}: white {} black {}",

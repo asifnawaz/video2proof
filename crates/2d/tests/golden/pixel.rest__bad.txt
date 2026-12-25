@@ -1,0 +1,4 @@
+INFO  pixel.rest  0.000-6.000 s  line 2
+      the picture never rests: its longest calm stretch lasts 0.2 s (1.0 s is the least)
+      fix: hold the picture for a second after something has happened, or let the background move less
+PASS  1 checks: 0 pass, 0 fail, 1 info, 0 unsure, 0 skip; 0 waived

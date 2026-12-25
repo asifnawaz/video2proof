@@ -8,7 +8,7 @@ Each one makes a small scene in this repository and writes a film or a file that
 | `canvas2d/page.html` | `python3 -m http.server 8000` in the top folder, then open http://127.0.0.1:8000/examples/canvas2d/page.html and press the button | nothing: a clean page that saves its own film |
 | `three/orbit.mjs` | `VIDEO2PROOF_THREE=path/to/three.module.js node examples/three/orbit.mjs out.jsonl` | FAIL `cam.solid`: the camera is inside the box from 0.833 s to 1.2 s |
 | `gltf/make_glb.mjs` | `node examples/gltf/make_glb.mjs` then `video2proof check examples/gltf/spin.glb` | nothing: a clean animated glTF (4 checks ran and passed, the rest skip) |
-| video | `ffmpeg -f lavfi -i testsrc=s=320x180:r=25:d=2 -pix_fmt yuv420p t.mp4` then `video2proof check t.mp4` | nothing: the four `pixel.*` checks ran and passed, the rest skip |
+| video | `ffmpeg -f lavfi -i testsrc=s=320x180:r=25:d=2 -pix_fmt yuv420p t.mp4` then `video2proof check t.mp4` | nothing: six `pixel.*` checks ran and passed, the rest skip (`pixel.rest` asks only films of 5 s or more) |
 
 The films that `video2proof demo` checks are here too:
 
@@ -38,7 +38,7 @@ FAIL  text.overlap  0.000-3.000 s  line 3
       "Leaves at nine" and "Platform 4" overlap by 41.0 px (90,343 360x41), and 16.0 px is the most for font sizes 96.0 and 64.0
 FAIL  text.safe  0.000-3.000 s  line 3
       "Tickets on board" reaches 408.0 px past the bottom of the safe zone 64,268 952x980 (from the film)
-FAIL  43 checks: 6 pass, 11 fail, 0 info, 0 unsure, 26 skip; 0 waived
+FAIL  46 checks: 6 pass, 11 fail, 0 info, 0 unsure, 29 skip; 0 waived
 ```
 
 ```text
@@ -65,7 +65,7 @@ FAIL  view.hidden  0.000-2.000 s  line 17
       at most 0.0 percent of "node:vase" is seen (limit 60.0)
 FAIL  view.size  0.000-2.000 s  line 17
       "node:coin" is 1.87 percent of the frame tall (limit 20.00), worst at 0.000 s
-FAIL  43 checks: 6 pass, 11 fail, 0 info, 0 unsure, 26 skip; 0 waived
+FAIL  46 checks: 6 pass, 11 fail, 0 info, 0 unsure, 29 skip; 0 waived
 ```
 
 

@@ -7,7 +7,10 @@ All notable changes are written here. The format follows Keep a Changelog; versi
 ### Added
 
 - `text.last`: when texts that came one after another leave together, the ones that came last must have been settled long enough to be read. A caption page that is taken away just after its last word appeared passed every check before, since `text.time` judges each text alone. INFO with its default limit of 0.25 s for each word, FAIL with your own. A word that lights up over a line that already stands counts as read with the line, and single letters are left out.
-- `frame.seam`: two backdrops of nearly one colour that meet in a level line across the upper part of the frame, or a gradient that changes its colour at once there. It reads the operations, not the pixels, and compares both sides in 40 places over the width (CIE76). INFO with its default step of 3.5, FAIL with your own. That makes 43 checks: 34 that can report FAIL and 9 that report INFO.
+- `frame.seam`: two backdrops of nearly one colour that meet in a level line across the upper part of the frame, or a gradient that changes its colour at once there. It reads the operations, not the pixels, and compares both sides in 40 places over the width (CIE76). INFO with its default step of 3.5, FAIL with your own.
+- `pixel.still`, `pixel.dull` and `pixel.rest`, for a video file: how much of the picture moves, told as a share of its tiles and not as a mean, so one flickering spot or the noise of a codec does not hide a dead picture. `pixel.still`: under 0.2 percent of the picture changes, or one tile of it, for 2 s. `pixel.dull`: only small changes for 10 s. `pixel.rest`: a film of 5 s or more has no calm second at all. All three are INFO, and `pixel.freeze` is as it was. That makes 46 checks: 34 that can report FAIL and 12 that report INFO.
+- Films: `pixels.tiles`, the mean luma of tiles of a thirtieth of the width, written by the video recorder. A saved film of a video gets nearly twice as large: one minute of 1080 x 1920 at 30 frames a second went from 15.8 MB to 28.8 MB. `check` on a video file saves none. A film recorded earlier has no tiles, and the three new checks are SKIP there.
+- video2proof.toml: `[ignore]` names parts of the picture that the checks on tiles leave out, such as the place of the subtitles. The report names them.
 
 ### Changed
 

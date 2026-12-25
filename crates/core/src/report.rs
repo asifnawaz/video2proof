@@ -99,6 +99,10 @@ pub fn run(film: &Film, cfg: &Config, checks: &[Box<dyn Check>]) -> Report {
             ));
         }
     }
+    if !cfg.ignore.is_empty() && film.samples.iter().any(|s| s.pixels.as_ref().is_some_and(|p| p.tiles.is_some())) {
+        let names: Vec<&str> = cfg.ignore.keys().map(String::as_str).collect();
+        notes.push(format!("the checks on tiles leave out a part of the picture, by [ignore]: {}", names.join(", ")));
+    }
     for (w, _) in cfg.waive.iter().zip(&used).filter(|(w, u)| !**u && out.iter().any(|c| c.id == w.check)) {
         let (id, line) = (&w.check, w.line);
         notes.push(format!("the waiver for {id} (line {line}) matched no finding. Remove it when the fault is gone"));

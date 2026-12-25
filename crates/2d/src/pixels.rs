@@ -12,7 +12,7 @@ pub fn checks() -> Vec<Box<dyn Check>> {
     vec![Box::new(Flash), Box::new(Freeze), Box::new(Black), Box::new(Clip)]
 }
 
-fn no_box(t: f64) -> Vec<Seen> {
+pub(crate) fn no_box(t: f64) -> Vec<Seen> {
     vec![Seen { id: "frame".into(), t, bbox: None }]
 }
 fn grid(film: &Film, s: usize) -> Option<&Pixels> {
@@ -34,7 +34,7 @@ fn pixel_runs(film: &Film) -> Vec<Vec<usize>> {
     }
     out
 }
-fn needs_frames(film: &Film, out: &mut Out) -> bool {
+pub(crate) fn needs_frames(film: &Film, out: &mut Out) -> bool {
     if film.header.sampling != Sampling::Frames {
         out.skip("pixel checks need one sample per frame (sampling frames)");
         return false;
@@ -417,6 +417,7 @@ mod tests {
                 black,
                 diff,
                 frames: None,
+                tiles: None,
             };
             Sample { pixels: Some(g), ..at(t) }
         })
@@ -454,7 +455,7 @@ mod tests {
             let lum = |c: usize| if lit(c % cols, c / cols) && k / 3 % 2 == 1 { 0.6 } else { 0.1 };
             let lum = (0..cols * rows).map(lum).collect();
             Sample {
-                pixels: Some(Pixels { cols, rows, lum, white: 0.0, black: 0.0, diff: None, frames: None }),
+                pixels: Some(Pixels { cols, rows, lum, white: 0.0, black: 0.0, diff: None, frames: None, tiles: None }),
                 ..at(t)
             }
         })
@@ -544,7 +545,16 @@ mod tests {
         // no pixels: nothing to test; sparse: said
         let mut m = Make::sparse([100.0, 100.0], FPS, 1.0);
         m.sample(Sample {
-            pixels: Some(Pixels { cols: 1, rows: 1, lum: vec![0.5], white: 0.0, black: 0.0, diff: None, frames: None }),
+            pixels: Some(Pixels {
+                cols: 1,
+                rows: 1,
+                lum: vec![0.5],
+                white: 0.0,
+                black: 0.0,
+                diff: None,
+                frames: None,
+                tiles: None,
+            }),
             ..at(0.0)
         });
         assert_eq!(go(Box::new(Flash), &m.build()).verdict, Verdict::Skip);
@@ -640,8 +650,16 @@ mod tests {
                 let lum = vec![if r.below(3) > 0 && k % 2 == 0 { 0.6 } else { 0.1 }];
                 let share = |r: &mut Rng| if r.below(6) == 0 { 1.0 } else { 0.0 };
                 let diff = (k > 0).then(|| if r.below(3) == 0 { 0.0 } else { 9.0 });
-                let p =
-                    Pixels { cols: 1, rows: 1, lum, white: share(&mut r), black: share(&mut r), diff, frames: None };
+                let p = Pixels {
+                    cols: 1,
+                    rows: 1,
+                    lum,
+                    white: share(&mut r),
+                    black: share(&mut r),
+                    diff,
+                    frames: None,
+                    tiles: None,
+                };
                 for i in 0..stands {
                     long.push(Pixels { diff: if i > 0 { Some(0.0) } else { diff }, ..p.clone() });
                 }
@@ -684,7 +702,16 @@ mod tests {
                 Some(2.0)
             };
             Sample {
-                pixels: Some(Pixels { cols: 1, rows: 1, lum: vec![0.5], white: 0.0, black: 0.0, diff, frames: None }),
+                pixels: Some(Pixels {
+                    cols: 1,
+                    rows: 1,
+                    lum: vec![0.5],
+                    white: 0.0,
+                    black: 0.0,
+                    diff,
+                    frames: None,
+                    tiles: None,
+                }),
                 ..at(t)
             }
         })

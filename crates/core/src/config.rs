@@ -15,6 +15,8 @@ pub struct Config {
     pub profile: Option<Profile>,
     /// name to x, y, w, h as shares of the frame; wins over the profile and the header
     pub safe: BTreeMap<String, Rect>,
+    /// name to x, y, w, h as shares of the frame: parts of the picture that the checks on tiles leave out
+    pub ignore: BTreeMap<String, Rect>,
     pub checks: BTreeMap<String, CheckConfig>,
     pub waive: Vec<Waive>,
     pub intent: Intent,
@@ -107,16 +109,17 @@ impl Config {
                         }
                     }
                 }
-                (["safe"], false) => {
+                ([table @ ("safe" | "ignore")], false) => {
+                    let to = if *table == "safe" { &mut c.safe } else { &mut c.ignore };
                     for (k, (v, n)) in &t.keys {
                         let r: Rect = serde_json::from_value(v.clone()).map_err(|_| {
-                            (*n, format!("safe.{k} is [x, y, width, height], four shares of the frame"))
+                            (*n, format!("{table}.{k} is [x, y, width, height], four shares of the frame"))
                         })?;
                         let inside = |a: f64, w: f64| a >= 0.0 && w > 0.0 && a + w <= 1.0 + 1e-9;
                         if !(inside(r[0], r[2]) && inside(r[1], r[3])) {
-                            return Err((*n, format!("safe.{k} must lie inside the frame. The numbers are shares from 0 to 1, not pixels")));
+                            return Err((*n, format!("{table}.{k} must lie inside the frame. The numbers are shares from 0 to 1, not pixels")));
                         }
-                        c.safe.insert(k.clone(), r);
+                        to.insert(k.clone(), r);
                     }
                 }
                 (["check", id], false) => {
@@ -159,7 +162,7 @@ impl Config {
                 (["level"], false) => c.intent.level = Some(typed(&t)?),
                 ([name], array) => {
                     let lists = ["waive", "subject", "contact", "apart", "inside", "axis", "spin", "dark"];
-                    let plain = ["safe", "check", "level"];
+                    let plain = ["safe", "ignore", "check", "level"];
                     return Err((
                         t.line,
                         if !array && lists.contains(name) {
@@ -466,6 +469,8 @@ profile = "vertical" # where it is shown
 
 [safe]
 text = [0.08, 0.14, 0.84, 0.51]   # shares
+[ignore]
+captions = [0, 0.9, 1, 0.1]
 
 [check."text.contrast"]
 min_ratio = 4.5
@@ -513,6 +518,7 @@ reason = "the words merge on purpose"
         assert_eq!(c.profile.as_ref().unwrap().name, "vertical");
         assert_eq!(c.param("text.contrast", "min_ratio"), Some(4.5));
         assert!(c.checks["cam.jerk"].off);
+        assert_eq!((c.safe.len(), c.ignore["captions"]), (1, [0.0, 0.9, 1.0, 0.1]));
         assert_eq!(c.checks["box.contact"].level, Some(Level::Info));
         assert_eq!(c.intent.subjects.len(), 2);
         assert_eq!(c.intent.subjects[1].of, "op:a # b\n\u{e9}");
@@ -530,6 +536,9 @@ reason = "the words merge on purpose"
             ("profle = \"wide\"", 1, "profile"),
             ("profile = \"vertcal\"", 1, "vertical"),
             ("\n[safe]\ntext = [80, 100, 900, 900]", 3, "shares"),
+            ("[ignore]\ncaptions = [0, 900, 1080, 180]", 2, "ignore.captions must lie inside"),
+            ("[ignore]\ncaptions = 0.9", 2, "ignore.captions is [x, y"),
+            ("[[ignore]]", 1, "write [ignore]"),
             ("[check.text.safe]", 1, "[check.\"text.safe\"]"),
             ("[check.\"text.safe\"]\nhold = \"x\"", 2, "number"),
             ("[check.\"a.b\"]\n[check.\"a.b\"]", 2, "twice"),

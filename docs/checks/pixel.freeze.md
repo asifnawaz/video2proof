@@ -49,3 +49,5 @@ PASS  1 checks: 0 pass, 0 fail, 1 info, 0 unsure, 0 skip; 0 waived
 ```
 
 <!-- written by hand from here on -->
+
+This check asks whether anything changes at all. Noise, or one small bright thing that moves, is enough to keep the mean over `change`. [`pixel.still`](pixel.still.md) asks whether the picture as a whole goes on, and finds a dead picture under a flickering spot.

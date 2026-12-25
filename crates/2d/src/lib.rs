@@ -3,6 +3,7 @@
 use film_core::contract::Check;
 
 pub mod boxes;
+pub mod calm;
 pub mod frame;
 pub mod geom;
 pub mod ground;
@@ -27,6 +28,7 @@ pub fn checks() -> Vec<Box<dyn Check>> {
         frame::checks(),
         seam::checks(),
         pixels::checks(),
+        calm::checks(),
     ]
     .into_iter()
     .flatten()

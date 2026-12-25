@@ -753,6 +753,19 @@ fn check_sample(s: &Sample) -> Result<(), String> {
         within("pixels: white", p.white, 0.0, 1.0)?;
         within("pixels: black", p.black, 0.0, 1.0)?;
         within("pixels: diff", p.diff.unwrap_or(0.0), 0.0, 255.0)?;
+        if let Some(t) = &p.tiles {
+            if t.cols == 0 || t.rows == 0 || t.cols.checked_mul(t.rows) != Some(t.luma.len()) {
+                return Err(format!(
+                    "pixels: tiles: luma holds {} numbers, but {} x {} tiles need another count",
+                    t.luma.len(),
+                    t.cols,
+                    t.rows
+                ));
+            }
+            for x in &t.luma {
+                within("pixels: tiles: luma, in tenths of a level,", *x as f64, 0.0, 2550.0)?;
+            }
+        }
     }
     Ok(())
 }
@@ -1064,6 +1077,17 @@ mod tests {
         );
     }
 
+    #[test]
+    fn tiles_are_counted_and_kept_in_range() {
+        let film = |tiles: &str| {
+            sample("").replace("\"t\":0", &format!("\"t\":0,\"pixels\":{{\"cols\":1,\"rows\":1,\"lum\":[0.5],\"white\":0,\"black\":0,\"tiles\":{tiles}}}"))
+        };
+        assert!(Film::parse(&film("{\"cols\":2,\"rows\":1,\"luma\":[0,2550]}")).is_ok());
+        refuse(&film("{\"cols\":2,\"rows\":1,\"luma\":[0,2551]}"), 2, &["tenths of a level", "2550"]);
+        refuse(&film("{\"cols\":2,\"rows\":2,\"luma\":[0,1]}"), 2, &["2 numbers, but 2 x 2 tiles"]);
+        refuse(&film("{\"cols\":0,\"rows\":2,\"luma\":[]}"), 2, &["0 x 2 tiles"]);
+        refuse(&film("{\"cols\":1,\"rows\":1,\"luma\":[0.5]}"), 2, &["u16"]);
+    }
     #[test]
     fn a_picture_may_stand_for_many_frames() {
         let h = H.replace("sparse", "frames");

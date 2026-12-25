@@ -1,7 +1,8 @@
 //! Video to a film of pixel statistics, through ffmpeg. See docs/DESIGN.md, section 8.
 //!
 //! For every decoded frame: a coarse grid of mean relative luminance (WCAG: linear light, Rec. 709 weights), the share
-//! of pixels whose 8-bit luma is 255 and the share at 0, and the mean absolute luma change from the frame before.
+//! of pixels whose 8-bit luma is 255 and the share at 0, the mean absolute luma change from the frame before, and the
+//! mean luma of tiles of a thirtieth of the width.
 //! Frames are measured while the next ones are decoded. Each comes with its own time, and a picture that stands for a
 //! while is written once, with the number of frames it stands: no frame is ever repeated to fill a gap.
 //! Before ffmpeg starts, container.rs has read what the file is and that it refers to no other file. ffmpeg and ffprobe
@@ -9,7 +10,7 @@
 //! other files switched off, and with no way to an address.
 use crate::{
     container::{container, Container},
-    picture::{Codes, Matrix, Plan, Screen},
+    picture::{tiles, Codes, Matrix, Plan, Screen},
     Options,
 };
 use film_core::model::*;
@@ -152,7 +153,11 @@ pub fn lin_table() -> [f64; 256] {
 }
 
 pub fn grid_for(w: usize, h: usize) -> (usize, usize) {
-    let cols = GRID_COLS.min(w).max(1);
+    grid_of(GRID_COLS, w, h)
+}
+/// cols cells over the width, or one for each pixel when there are fewer, and as many rows as make them near to square
+pub fn grid_of(cols: usize, w: usize, h: usize) -> (usize, usize) {
+    let cols = cols.min(w).max(1);
     let rows = ((cols as f64 * h as f64 / w as f64).round() as usize).clamp(1, h.max(1));
     (cols, rows)
 }
@@ -206,6 +211,7 @@ pub fn frame_stats(
             black: black as f64 / n,
             diff: prev.map(|_| diff as f64 / n),
             frames: None,
+            tiles: Some(tiles(&luma, w, h)),
         },
         luma,
     )
@@ -760,7 +766,7 @@ mod tests {
     }
 
     fn px(white: f64) -> Pixels {
-        Pixels { cols: 1, rows: 1, lum: vec![0.5], white, black: 0.0, diff: None, frames: None }
+        Pixels { cols: 1, rows: 1, lum: vec![0.5], white, black: 0.0, diff: None, frames: None, tiles: None }
     }
     /// the picture that is left, its first frame and its length
     type Left = (usize, u64, u32);

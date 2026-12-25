@@ -261,6 +261,7 @@ pub fn random_lines(r: &mut Rng) -> Vec<Line> {
                 black: 1.0,
                 diff: None,
                 frames: None,
+                tiles: (r.below(2) == 0).then(|| Tiles { cols: 1, rows: 2, luma: vec![r.below(2551) as u16, 2550] }),
             }),
             ext: None,
         });

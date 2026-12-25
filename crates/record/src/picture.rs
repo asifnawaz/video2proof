@@ -1,7 +1,7 @@
 //! The numbers of a decoded picture, straight from the planes that the decoder makes (8-bit 4:2:0): no conversion to rgb, one
 //! table for each pair of colour codes, and a cell that did not change keeps its numbers.
-use crate::video::{lin_table, luma8};
-use film_core::model::Pixels;
+use crate::video::{grid_of, lin_table, luma8};
+use film_core::model::{Pixels, Tiles};
 
 /// Which rgb a Y, U, V code stands for.
 #[derive(Debug, Clone, Copy, PartialEq)]
@@ -60,6 +60,31 @@ impl Codes {
     }
 }
 
+/// The edges of n cells along len pixels: pixel x is in cell x * n / len.
+fn edges(n: usize, len: usize) -> Vec<usize> {
+    (0..=n).map(|c| (c * len).div_ceil(n)).collect()
+}
+/// Tiles over the width of a picture.
+pub const TILE_COLS: usize = 30;
+/// The mean luma of each tile, in tenths of a level, to the nearest: whole numbers all the way.
+pub fn tiles(luma: &[u8], w: usize, h: usize) -> Tiles {
+    let (cols, rows) = grid_of(TILE_COLS, w, h);
+    let (xs, ys) = (edges(cols, w), edges(rows, h));
+    let mut out = Vec::with_capacity(cols * rows);
+    let mut sums = vec![0u64; cols];
+    for y in ys.windows(2) {
+        sums.fill(0);
+        for line in luma[y[0] * w..y[1] * w].chunks_exact(w) {
+            for (s, x) in sums.iter_mut().zip(xs.windows(2)) {
+                *s += line[x[0]..x[1]].iter().map(|l| *l as u32).sum::<u32>() as u64;
+            }
+        }
+        let area = |x: &[usize]| ((y[1] - y[0]) * (x[1] - x[0])) as u64;
+        out.extend(sums.iter().zip(xs.windows(2)).map(|(s, x)| ((s * 10 + area(x) / 2) / area(x)) as u16));
+    }
+    Tiles { cols, rows, luma: out }
+}
+
 /// Where the planes and the cells lie.
 pub struct Plan {
     pub w: usize,
@@ -71,8 +96,6 @@ pub struct Plan {
 }
 impl Plan {
     pub fn new(w: usize, h: usize, cols: usize, rows: usize) -> Plan {
-        // pixel x is in cell x * cols / w
-        let edges = |n: usize, len: usize| (0..=n).map(|c| (c * len).div_ceil(n)).collect();
         Plan { w, h, cols, rows, xs: edges(cols, w), ys: edges(rows, h) }
     }
     /// width of a row of colour codes
@@ -157,6 +180,7 @@ impl Screen {
             black: share(|s| s.black),
             diff: (!first).then_some(diff as f64 / all),
             frames: None,
+            tiles: Some(tiles(&self.luma, w, plan.h)),
         };
         (px, old)
     }
@@ -328,11 +352,20 @@ mod tests {
                     }
                 }
                 let share = |n: usize| n as f64 / (w * h) as f64;
+                let (tc, tr) = (w.min(30), ((w.min(30) * h) as f64 / w as f64).round().max(1.0) as usize);
+                let mut own = vec![(0.0, 0.0); tc * tr];
+                for (k, l) in luma.iter().enumerate() {
+                    let t = &mut own[k / w * tr / h * tc + k % w * tc / w];
+                    *t = (t.0 + *l as f64, t.1 + 1.0);
+                }
+                let own: Vec<u16> = own.iter().map(|(s, n)| (s * 10.0 / n + 1e-9).round() as u16).collect();
                 let mut first: Option<Pixels> = None;
                 for (screen, codes) in &mut screens {
                     let (px, _) = screen.show(planes.clone(), &plan, codes);
                     assert_eq!(screen.luma(), luma, "round {round}");
                     assert_eq!((px.white, px.black), (share(white), share(black)), "round {round}");
+                    let t = px.tiles.as_ref().expect("tiles");
+                    assert_eq!((t.cols, t.rows, &t.luma), (tc, tr, &own), "round {round}: {w} x {h}");
                     assert_eq!(px.diff, was.as_ref().map(|_| share(diff)), "round {round}");
                     for ((l, s), n) in px.lum.iter().zip(&sums).zip(&count) {
                         assert!((l - s / f64::max(*n, 1.0)).abs() < 1e-7, "round {round}: {l} {s} {n}");

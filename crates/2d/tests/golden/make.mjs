@@ -61,5 +61,10 @@ film('move.jump__bad', { at: (t) => [sky, fill('bus', [t < 0.5 ? 100 : 700, 1300
 const grid = (v, more = {}) => ({ pixels: { cols: 2, rows: 2, lum: [v, v, v, v], white: 0, black: 0, ...more } });
 film('pixel.flash__bad', { at: (t, k) => grid(k % 2 ? 0.9 : 0.1, k ? { diff: 90 } : {}) });
 film('pixel.freeze__bad', { duration: 3, at: (t, k) => grid(0.4, k ? { diff: t < 0.5 ? 6 : 0 } : {}) });
+// 6 x 8 tiles, in tenths of a level: a bar goes down one row a frame while moves(k); and all tiles sway
+const tiled = (moves, sway = 0) => { let row = 0; return (t, k) => { if (k && moves(k)) row = (row + 1) % 8; const s = Math.round(sway * Math.sin(k)); return grid(0.4, { ...(k ? { diff: 0.6 } : {}), tiles: { cols: 6, rows: 8, luma: Array.from({ length: 48 }, (_, i) => (Math.floor(i / 6) === row ? 1800 : 600) + s) } }); }; };
+film('pixel.still__bad', { duration: 4, at: tiled((k) => k <= 10 || k > 36, 5) });
+film('pixel.dull__bad', { fps: 4, duration: 12, at: tiled((k) => k > 45, 30) });
+film('pixel.rest__bad', { fps: 4, duration: 6, at: tiled((k) => k % 4 !== 0) });
 film('pixel.black__bad', { at: (t, k) => grid(0, { black: 1, ...(k ? { diff: 0.2 } : {}) }) });
 film('pixel.clip__bad', { at: (t, k) => grid(0.7, { white: 0.4, ...(k ? { diff: 3 } : {}) }) });

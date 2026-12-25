@@ -284,7 +284,7 @@ impl Film {
 }
 pub fn write_lines(w: &mut dyn Write, lines: &[Line]) -> std::io::Result<()>; // refuses numbers that are not finite
 
-pub struct Config { pub profile: Option<Profile>, pub safe: BTreeMap<String, Rect>, pub checks: BTreeMap<String, CheckConfig>,
+pub struct Config { pub profile: Option<Profile>, pub safe: BTreeMap<String, Rect>, pub ignore: BTreeMap<String, Rect>, pub checks: BTreeMap<String, CheckConfig>,
     pub waive: Vec<Waive>, pub intent: Intent }
 impl Config {
     pub fn parse(toml: &str) -> Result<Config, (usize, String)>;
@@ -376,6 +376,9 @@ The tables give the plan of each check. The page of the check in [checks/](check
 | `move.jump` | INFO | An operation moves more than a share of the frame in one frame with no cut. | 0.1 of the diagonal (choice) | exact at samples |
 | `pixel.flash` | FAIL | No more than three flashes in any one second over more than a quarter of a 10 degree field of view. | WCAG 2.2 SC 2.3.1: two opposite luminance changes of 0.10 or more, darker state under 0.80. The field is 341 x 256 px of a 1024 x 768 screen that the film fills (WCAG, note 1) | enumeration on cell means, at samples |
 | `pixel.freeze` | INFO | The picture changes. | luma change under 0.05 levels for 2 s (choice) | at samples |
+| `pixel.still` | INFO | The picture as a whole does not stand still. | under 0.2 percent of the tiles, or one tile, change by more than 2 levels against 0.25 s earlier, for 2 s (choice) | at samples |
+| `pixel.dull` | INFO | Something happens in the picture. | under 0.4 percent of the tiles, or one tile, change by more than 8 levels against 0.25 s earlier, for 10 s (choice) | at samples |
+| `pixel.rest` | INFO | The picture comes to rest somewhere. | a stretch as in `pixel.dull` of 1 s, in a film of 5 s or more (choice) | at samples |
 | `pixel.black` | INFO | The picture is not black. | 99 percent at code 0 for 0.5 s (choice) | at samples |
 | `pixel.clip` | INFO | Highlights are not burnt out. | 10 percent at code 255 (choice) | at samples |
 
@@ -386,6 +389,7 @@ Notes:
 - **Sliding.** A box that changes its width about any of its points has not slid. What is reported is the least movement of any point of the lower edge of `a` against any point of the upper edge of `on`. A pair counts only when no opaque operation painted between them covers their intersection, so a card with text over other text is fine.
 - **Contrast.** Split the ink box along the edges of every rectangle under it. In each cell composite bottom to top, with the header background first and later operations over both text and ground. A shape that covers part of a cell, a gradient, a range or an unknown paint gives each channel a range; luminance rises with each channel, so the ratio gets a range too. FAIL when the top of the range is under 3.0, UNSURE when the range spans 3.0. `halo` makes a low result UNSURE: the outline may carry the letters. sRGB branch at 0.04045, contrast (L1 + 0.05) / (L2 + 0.05).
 - **Cells and flashes.** The luminance of a cell is a mean. A flash finer than a cell can be missed, a cell counts whole when only a part of it flashes, and red flashes are not tested. The page must say that this is not a medical clearance.
+- **Tiles and rest.** `pixel.freeze` takes the mean change of the whole picture, so a small bright thing that moves, or noise, hides a dead picture. The three checks on tiles count tiles instead: 30 over the width, against the picture a quarter of a second earlier. A tile that an `[ignore]` rectangle reaches into is not counted, and the share is still one of the whole picture, so leaving a part out makes no check stricter. A single tile is always let pass: in a wide picture, which has fewer tiles, it would be more than the share.
 - `inexact` operations and unknown blend modes lead to UNSURE wherever they touch the answer.
 
 ### 3D (crate `video2proof-3d`)
@@ -429,6 +433,9 @@ profile = "vertical"
 
 [safe]
 text = [0.08, 0.14, 0.84, 0.51]   # x, y, width, height as shares; wins over the profile
+
+[ignore]
+captions = [0, 0.9, 1, 0.1]       # x, y, width, height as shares, under any name; pixel.still, pixel.dull and pixel.rest leave it out
 
 [check."text.contrast"]
 min_ratio = 4.5                   # a stated number may turn INFO into FAIL
@@ -511,7 +518,7 @@ FAIL  text.overlap  1.200-2.400 s  line 14
 | three.js | `recorders/js/three.mjs` | camera, nodes, bounds, meshes up to a budget, materials, textures, lights, skeletons; duck-typed, so it imports nothing and runs in Node without a GPU | shader effects (a material with its own shader is marked `inexact`), post-processing, instancing beyond bounds |
 | glTF, GLB | `video2proof-record`, Rust | animation (step, linear, cubic spline; all together or one by name), cameras, skins, bounds of skinned vertices, punctual lights, embedded or side-by-side buffers | Draco or meshopt geometry (falls back to accessor bounds), morph targets beyond bounds |
 | Blender | `recorders/blender/record.py` | evaluated scene per frame: camera with depth of field, objects, meshes up to a budget, armatures with limits, materials, lights | shader nodes beyond "lit, emissive, textured", volumes |
-| video | `video2proof-record`, runs `ffmpeg` | the pixel grid of every decoded picture, at the time the file gives it, native frame rate; read while `ffmpeg` decodes, from its luma and colour planes. A gap is one held picture with its length (`frames`) | anything but the `pixel.*` checks, containers other than MP4, MOV, WebM and Matroska, videos over 24 h, 200,000 pictures or 36 million pixels a picture. Needs `ffmpeg` 5.1 or newer; the error says so |
+| video | `video2proof-record`, runs `ffmpeg` | the pixel grid and the tiles of every decoded picture, at the time the file gives it, native frame rate; read while `ffmpeg` decodes, from its luma and colour planes. A gap is one held picture with its length (`frames`) | anything but the `pixel.*` checks, containers other than MP4, MOV, WebM and Matroska, videos over 24 h, 200,000 pictures or 36 million pixels a picture. Needs `ffmpeg` 5.1 or newer; the error says so |
 
 All recorders write `frames` sampling at the frame rate of the video. When something cannot be written exactly, they mark it. `source` is a file name without its folder. The recorder reads side files only next to the glTF, never through a path that leaves its folder. `ffmpeg` gets its arguments as a list, never through a shell, with `-nostdin`, and only after video2proof has read the first bytes itself: it names the one container that it saw, allows no other and no address, and follows no reference to another file ([SECURITY.md](../SECURITY.md)).
 
@@ -524,7 +531,7 @@ video2proof/
   Cargo.toml                      workspace: resolver 2, members crates/*
   crates/
     core/src/                     model contract solve math color film fast config registry report testkit
-    2d/src/                       text legible boxes frame pixels, and geom shape sweep ground track rig
+    2d/src/                       text legible boxes frame pixels calm, and geom shape sweep ground track rig
     3d/src/                       camera view touch rig surface, and geom raster scene
     record/src/                   gltf video picture container
     2d/tests, 3d/tests            golden/ID__NAME.jsonl .txt .toml

@@ -372,6 +372,18 @@ pub struct Pixels {
     /// Absent is 1. Only for a sample that holds nothing else, in a film with sampling frames
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub frames: Option<u32>,
+    /// a finer grid, for checks of what moves; absent when the recorder does not write one
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub tiles: Option<Tiles>,
+}
+/// Mean 8-bit luma of small tiles that are close to square, row by row.
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct Tiles {
+    pub cols: usize,
+    pub rows: usize,
+    /// in tenths of a level: 0 to 2550
+    pub luma: Vec<u16>,
 }
 impl Pixels {
     pub fn stands(&self) -> usize {

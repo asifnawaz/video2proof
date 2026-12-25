@@ -1,6 +1,6 @@
 # Checks
 
-There are 43 checks in this version: 34 can report FAIL and 9 report INFO. Each has a page with its limits and their sources, why a finding is right, what it does not see, its tests and a real run. The table and the pages are written from what the program itself says (`video2proof explain --all`), and a test fails when they differ.
+There are 46 checks in this version: 34 can report FAIL and 12 report INFO. Each has a page with its limits and their sources, why a finding is right, what it does not see, its tests and a real run. The table and the pages are written from what the program itself says (`video2proof explain --all`), and a test fails when they differ.
 
 <!-- table -->
 | check | grade | law |
@@ -27,8 +27,11 @@ There are 43 checks in this version: 34 can report FAIL and 9 report INFO. Each 
 | [`move.pop`](checks/move.pop.md) | INFO | A node does not jump, appear or vanish in the picture from one frame to the next with no cut. |
 | [`pixel.black`](checks/pixel.black.md) | INFO | The picture is not black: 99 percent or more of the pixels are not at code 0 for as long as hold seconds. |
 | [`pixel.clip`](checks/pixel.clip.md) | INFO | Highlights are not burnt out: 10 percent or more of the pixels are not at code 255 for as long as hold seconds. |
+| [`pixel.dull`](checks/pixel.dull.md) | INFO | There is no stretch of dull seconds or more in which, at every frame, the tiles whose mean luma is more than change levels away from what it was back seconds earlier are a single one, or make up less than share of the picture. |
 | [`pixel.flash`](checks/pixel.flash.md) | FAIL | At no time do cells that make up more than a quarter of a 10 degree field of view, wherever in the frame it lies, each go through more than three flashes (pairs of opposing luminance changes of 0.10 or more, the darker state under 0.80) within one second. |
 | [`pixel.freeze`](checks/pixel.freeze.md) | INFO | The picture does not stay still: the mean luma change from one decoded frame to the next is not under change for as long as still seconds. |
+| [`pixel.rest`](checks/pixel.rest.md) | INFO | A film of at least film seconds has a stretch of rest seconds or more in which, at every frame, the tiles whose mean luma is more than change levels away from what it was back seconds earlier are a single one, or make up less than share of the picture. |
+| [`pixel.still`](checks/pixel.still.md) | INFO | There is no stretch of still seconds or more in which, at every frame, the tiles whose mean luma is more than change levels away from what it was back seconds earlier are a single one, or make up less than share of the picture. |
 | [`rig.length`](checks/rig.length.md) | FAIL | Every bone of a rig declared rigid keeps its rest length, up to the scale of the root. |
 | [`rig.limit`](checks/rig.limit.md) | FAIL | A joint stays inside its declared limit. |
 | [`rig.side`](checks/rig.side.md) | FAIL | Every joint of a rig declared rigid sits on the side of its parent where the rest pose has it, and is not mirrored. |

@@ -1,0 +1,4 @@
+INFO  pixel.dull  0.000-11.500 s  line 2
+      only small changes for 11.5 s: at most one tile, or less than 0.4 percent of the picture, moves (10.0 s is the most)
+      fix: let something happen in the scene, or shorten it
+PASS  1 checks: 0 pass, 0 fail, 1 info, 0 unsure, 0 skip; 0 waived
