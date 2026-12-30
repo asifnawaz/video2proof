@@ -19,7 +19,7 @@ fn grid(film: &Film, s: usize) -> Option<&Pixels> {
     film.samples[s].pixels.as_ref()
 }
 /// runs of neighbouring samples that have pixels (a cut does not end one: a cut from dark to light is a change)
-fn pixel_runs(film: &Film) -> Vec<Vec<usize>> {
+pub(crate) fn pixel_runs(film: &Film) -> Vec<Vec<usize>> {
     let mut out: Vec<Vec<usize>> = Vec::new();
     let mut open = false;
     for i in 0..film.samples.len() {

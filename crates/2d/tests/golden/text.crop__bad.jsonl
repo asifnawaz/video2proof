@@ -1,0 +1,4 @@
+{"type":"header","format":1,"size":[1080,1920],"fps":30,"duration":2,"sampling":"sparse"}
+{"type":"sample","t":0,"ops":[{"id":"title","kind":"text","box":[90,240,700,84],"text":{"string":"Leaves at nine","px":96}},{"id":"note","kind":"text","box":[90,1000,500,60],"text":{"string":"Platform 4","px":64}},{"id":"small","kind":"text","box":[90,1700,400,40],"text":{"string":"Seats at the front","px":40}}]}
+{"type":"sample","t":1,"ops":[{"id":"title","kind":"text","box":[90,240,700,84],"text":{"string":"Leaves at nine","px":96}},{"id":"note","kind":"text","box":[90,1000,500,60],"text":{"string":"Platform 4","px":64}},{"id":"small","kind":"text","box":[90,1700,400,40],"text":{"string":"Seats at the front","px":40}}]}
+{"type":"end","samples":2}

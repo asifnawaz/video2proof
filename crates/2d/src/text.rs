@@ -1,4 +1,4 @@
-//! Checks on text: text.safe. The others (text.overlap, text.contrast, text.font, text.size, text.time, text.hidden) are in legible.rs.
+//! Checks on where text lies: text.safe, text.crop, text.player. The others (text.overlap, text.contrast, text.font, text.size, text.time, text.hidden) are in legible.rs.
 //! text.safe is the worked example: a law, its proof, a good and a bad film, and a property test.
 use crate::track::{alpha, covered, tracks, Cover, Step};
 use film_core::{
@@ -10,7 +10,7 @@ use film_core::{
 
 /// The checks of this file.
 pub fn checks() -> Vec<Box<dyn Check>> {
-    vec![Box::new(Safe)]
+    vec![Box::new(Safe), Box::new(Cropped), Box::new(Player)]
 }
 
 /// Text is settled while it has this share of the highest alpha it reaches ...
@@ -18,6 +18,21 @@ pub const SETTLED: f64 = 0.95;
 /// ... and only when that highest alpha is at least this.
 pub const SEEN: f64 = 0.1;
 
+const HOLD: Param =
+    Param { name: "hold", default: 0.3, unit: "s", source: "shorter moments are part of a move (choice)" };
+const DRIFT: Param = Param {
+    name: "drift",
+    default: 0.005,
+    unit: "of frame height",
+    source: "text that moves further than this within hold is on its way, like a slide or credits (choice)",
+};
+const STAY: Param = Param {
+    name: "stay",
+    default: 1.0,
+    unit: "s",
+    source:
+        "text that drifts or shakes wholly inside the frame for this long is there to be read, not passing (choice)",
+};
 static SAFE: Law = Law {
     id: "text.safe",
     title: "Text inside the safe zone",
@@ -26,19 +41,9 @@ static SAFE: Law = Law {
     needs: &[Need::Ops, Need::Safe],
     params: &[
         Param { name: "tol", default: 0.5, unit: "px", source: "half a pixel: nobody can see less (choice)" },
-        Param { name: "hold", default: 0.3, unit: "s", source: "shorter moments are part of a move (choice)" },
-        Param {
-            name: "drift",
-            default: 0.005,
-            unit: "of frame height",
-            source: "text that moves further than this within hold is on its way, like a slide or credits (choice)",
-        },
-        Param {
-            name: "stay",
-            default: 1.0,
-            unit: "s",
-            source: "text that drifts or shakes wholly inside the frame for this long is there to be read, not passing (choice)",
-        },
+        HOLD,
+        DRIFT,
+        STAY,
     ],
     proof: "Box edges, clip edges and alpha are numbers in the recording, and straight lines between sparse samples. \
         The time in which the visible part of the text passes one side of the rectangle is where a set of linear \
@@ -55,6 +60,55 @@ static SAFE: Law = Law {
 
 struct Safe;
 
+static CROP: Law = Law {
+    id: "text.crop",
+    title: "A second crop leaves the text whole",
+    law: "Text that rests and is settled lies inside every declared crop, but for tol, and so does, at some time, text that drifts through the picture. A side of the crop on the edge of the frame is no side.",
+    grade: Level::Fail,
+    needs: &[Need::Ops, Need::Crop],
+    params: &[
+        Param { name: "tol", default: 0.001, unit: "of frame height", source: "two rows of 1920: a hair of the last letter (choice)" },
+        HOLD,
+        DRIFT,
+        STAY,
+    ],
+    proof: "The crop is the declared rectangle, or the largest one of the declared ratio in the middle of the frame. From there \
+        on it is the arithmetic of text.safe, once for each crop.",
+    limits: "It knows the crops that you declare and no others, and takes a ratio to be cut from the middle; where a service cuts \
+        elsewhere, declare the rectangle. A text that is left out of the crop as a whole is a finding too: when it may be \
+        missing there, waive it. What text.safe does not see is not seen here either: text on the move, and pictures of text.",
+    fix: "move the text into the part that all crops share, or give the crop its own layout",
+};
+struct Cropped;
+
+static PLAYER: Law = Law {
+    id: "text.player",
+    title: "No text under what the player draws",
+    law: "Text that rests and is settled does not reach more than tol, in both directions, into any declared part of the frame that a player draws over, and text that drifts through the picture is not in one all the time.",
+    grade: Level::Fail,
+    needs: &[Need::Ops, Need::Player],
+    params: &[
+        Param { name: "tol", default: 0.005, unit: "of frame height", source: "the empty rim of a button or a line of text (choice)" },
+        HOLD,
+        DRIFT,
+        STAY,
+    ],
+    proof: "Two rectangles overlap by more than tol when each edge of one lies more than tol past the opposite edge of the other: \
+        four linear functions of time, solved exactly between samples as in text.safe, once for each declared part.",
+    limits: "Which parts a player covers is for you to say. No rectangle is built in, since every app draws other buttons and \
+        changes them. The box of a text is tested, not its letters, so a box with an empty corner under a button is a \
+        finding. Text on the move is not tested, as in text.safe.",
+    fix: "move the text clear of the part, or make it narrower",
+};
+struct Player;
+
+/// What a declared rectangle asks of a text.
+#[derive(Clone, Copy)]
+enum Ask {
+    Inside(Rect),
+    Clear(Rect),
+}
+
 /// One moment of a text, with everything that is linear between two samples.
 #[derive(Clone, Copy)]
 struct State {
@@ -70,21 +124,22 @@ fn edges(r: Rect, axis: usize) -> (f64, f64) {
 }
 
 struct Zone {
-    safe: Rect,
+    ask: Ask,
     size: [f64; 2],
     tol: f64,
     floor: f64,
 }
-/// Times between a and b at which the visible part of a settled text is more than tol past one side.
-fn outside(a: State, b: State, time: (f64, f64), z: &Zone, sides: &[usize]) -> Vec<(f64, f64)> {
-    let Zone { safe, size, tol, floor } = *z;
+/// Times between a and b at which the visible part of a settled text is more than tol past one side, or as much inside a
+/// rectangle that it should keep clear of. That has no sides, and every side gives the same answer.
+fn wrong(a: State, b: State, time: (f64, f64), z: &Zone, sides: &[usize]) -> Vec<(f64, f64)> {
+    let Zone { ask, size, tol, floor } = *z;
     let frame = [0.0, 0.0, size[0], size[1]];
     let mut out = Vec::new();
     for &side in sides {
         let mut need = vec![(a.alpha - floor, b.alpha - floor)];
         for axis in 0..2 {
             let of = |s: State| [edges(s.ink, axis), edges(s.clip, axis), edges(frame, axis)];
-            let (p, q, zone) = (of(a), of(b), edges(safe, axis));
+            let (p, q) = (of(a), of(b));
             for i in 0..3 {
                 // some of it is visible: every lower edge lies before every upper edge
                 for j in 0..3 {
@@ -93,10 +148,19 @@ fn outside(a: State, b: State, time: (f64, f64), z: &Zone, sides: &[usize]) -> V
                     }
                 }
                 // the visible part starts at the largest lower edge and ends at the smallest upper edge
-                if side == axis {
-                    need.push((zone.0 - tol - p[i].0, zone.0 - tol - q[i].0));
-                } else if side == axis + 2 {
-                    need.push((p[i].1 - zone.1 - tol, q[i].1 - zone.1 - tol));
+                match ask {
+                    Ask::Inside(r) if side == axis => {
+                        need.push((r[axis] - tol - p[i].0, r[axis] - tol - q[i].0));
+                    }
+                    Ask::Inside(r) if side == axis + 2 => {
+                        let end = edges(r, axis).1;
+                        need.push((p[i].1 - end - tol, q[i].1 - end - tol));
+                    }
+                    Ask::Inside(_) => {}
+                    Ask::Clear(r) => {
+                        let (lo, hi) = edges(r, axis);
+                        need.extend([(p[i].1 - lo - tol, q[i].1 - lo - tol), (hi - tol - p[i].0, hi - tol - q[i].0)]);
+                    }
                 }
             }
         }
@@ -105,16 +169,25 @@ fn outside(a: State, b: State, time: (f64, f64), z: &Zone, sides: &[usize]) -> V
     out
 }
 
-/// The visible part, and how far it passes its worst side.
-fn worst(s: State, safe: Rect, size: [f64; 2]) -> (Rect, f64, usize) {
+/// The visible part, and how far it passes its worst side, or how deep it lies in what it should keep clear of.
+fn worst(s: State, ask: Ask, size: [f64; 2]) -> (Rect, f64, usize) {
     let cut = |axis: usize| {
         let (i, c) = (edges(s.ink, axis), edges(s.clip, axis));
         (i.0.max(c.0).max(0.0), i.1.min(c.1).min(size[axis]))
     };
     let (x, y) = (cut(0), cut(1));
-    let past = [safe[0] - x.0, safe[1] - y.0, x.1 - safe[0] - safe[2], y.1 - safe[1] - safe[3]];
-    let side = (0..4).max_by(|a, b| past[*a].total_cmp(&past[*b])).expect("four sides");
-    ([x.0, y.0, x.1 - x.0, y.1 - y.0], past[side], side)
+    let seen = [x.0, y.0, x.1 - x.0, y.1 - y.0];
+    match ask {
+        Ask::Inside(r) => {
+            let past = [r[0] - x.0, r[1] - y.0, x.1 - r[0] - r[2], y.1 - r[1] - r[3]];
+            let side = (0..4).max_by(|a, b| past[*a].total_cmp(&past[*b])).expect("four sides");
+            (seen, past[side], side)
+        }
+        Ask::Clear(r) => {
+            let deep = [x.1 - r[0], r[0] + r[2] - x.0, y.1 - r[1], r[1] + r[3] - y.0];
+            (seen, deep.into_iter().fold(f64::MAX, f64::min), 0)
+        }
+    }
 }
 
 fn mix(a: State, b: State, u: f64) -> State {
@@ -215,11 +288,88 @@ impl Check for Safe {
         &SAFE
     }
     fn run(&self, cx: &Cx, out: &mut Out) {
+        let Some((safe, source)) = cx.cfg.safe_rect("text", &cx.film.header) else { return };
+        let [x, y, w, h] = safe.map(|v| v.round());
+        let say = |text: &str, _: Rect, by: f64, side: usize| {
+            format!(
+                "\"{text}\" reaches {by:.1} px past the {} of the safe zone {x},{y} {w}x{h} (from {source})",
+                SIDES[side]
+            )
+        };
+        let j = Judge { cx, law: &SAFE, ask: Ask::Inside(safe), tol: cx.param(&SAFE, "tol"), say: &say };
+        let moving = j.run(out);
+        j.nothing(moving, out);
+    }
+}
+impl Check for Cropped {
+    fn law(&self) -> &'static Law {
+        &CROP
+    }
+    fn run(&self, cx: &Cx, out: &mut Out) {
+        let size = cx.film.header.size;
+        let tol = cx.param(&CROP, "tol") * size[1];
+        for (name, crop) in &cx.cfg.crop {
+            let r = crop.rect(size);
+            let [x, y, w, h] = r.map(|v| v.round());
+            let say = |text: &str, seen: Rect, by: f64, side: usize| {
+                let (what, whole) = (format!("the crop {name} {x},{y} {w}x{h}"), seen[2 + side % 2]);
+                if by >= whole {
+                    format!("\"{text}\" is left out of {what}: it lies {:.1} px past its {}", by - whole, SIDES[side])
+                } else {
+                    format!("\"{text}\" is cut by {what}: it reaches {by:.1} px past its {}", SIDES[side])
+                }
+            };
+            // the visible part of a text ends with the frame, so a side of the crop that lies there cuts nothing
+            let j = Judge { cx, law: &CROP, ask: Ask::Inside(r), tol, say: &say };
+            let moving = j.run(out);
+            j.nothing(moving, out);
+        }
+    }
+}
+impl Check for Player {
+    fn law(&self) -> &'static Law {
+        &PLAYER
+    }
+    fn run(&self, cx: &Cx, out: &mut Out) {
+        let [w, h] = cx.film.header.size;
+        let tol = cx.param(&PLAYER, "tol") * h;
+        for (name, r) in &cx.cfg.player {
+            let r = [r[0] * w, r[1] * h, r[2] * w, r[3] * h];
+            let [x, y, w, h] = r.map(|v| v.round());
+            let say = |text: &str, _: Rect, by: f64, _: usize| {
+                format!("\"{text}\" lies {by:.1} px deep under what the player draws: {name} {x},{y} {w}x{h}")
+            };
+            let j = Judge { cx, law: &PLAYER, ask: Ask::Clear(r), tol, say: &say };
+            let moving = j.run(out);
+            j.nothing(moving, out);
+        }
+    }
+}
+
+/// How the message is put: the text, its visible part, how many pixels, and past which side.
+type Say<'a> = &'a dyn Fn(&str, Rect, f64, usize) -> String;
+/// One rectangle against all texts of a film.
+struct Judge<'a, 'b> {
+    cx: &'a Cx<'b>,
+    law: &'static Law,
+    ask: Ask,
+    tol: f64,
+    say: Say<'a>,
+}
+impl Judge<'_, '_> {
+    fn nothing(&self, moving: usize, out: &mut Out) {
+        if out.tested == 0 && moving > 0 {
+            let hold = self.cx.param(self.law, "hold");
+            out.skip(format!("no text rests for {hold} s: moving and passing text is not tested"));
+        }
+    }
+    /// How many texts never rested, and so were not tested.
+    fn run(&self, out: &mut Out) -> usize {
+        let Judge { cx, law, ask, tol, say } = *self;
         let (film, size) = (cx.film, cx.film.header.size);
-        let Some((safe, source)) = cx.cfg.safe_rect("text", &film.header) else { return };
-        let (tol, hold) = (cx.param(&SAFE, "tol"), cx.param(&SAFE, "hold"));
-        let drift = cx.param(&SAFE, "drift") * size[1];
-        let stay = cx.param(&SAFE, "stay");
+        let hold = cx.param(law, "hold");
+        let drift = cx.param(law, "drift") * size[1];
+        let stay = cx.param(law, "stay");
         let mut moving = 0;
         let frames = film.header.sampling == Sampling::Frames;
         let state = |s: &Step| {
@@ -239,13 +389,13 @@ impl Check for Safe {
             let floor = peak * SETTLED * (1.0 - 1e-9);
             let cover: Vec<Cover> = (t.steps.iter().zip(&st))
                 .map(|(s, v)| {
-                    covered(film.samples[s.sample].ops.as_deref().unwrap_or(&[]), s.op, worst(*v, safe, size).0)
+                    covered(film.samples[s.sample].ops.as_deref().unwrap_or(&[]), s.op, worst(*v, ask, size).0)
                 })
                 .collect();
             if !st.iter().zip(&cover).any(|(s, c)| s.alpha > floor && *c != Cover::Yes) {
                 continue;
             }
-            let zone = Zone { safe, size, tol, floor };
+            let zone = Zone { ask, size, tol, floor };
             let (mut spans, mut each) = (Vec::new(), [vec![], vec![], vec![], vec![]]);
             let mut pieces = Vec::new();
             for (k, s) in t.steps.iter().enumerate() {
@@ -259,9 +409,9 @@ impl Check for Safe {
                 pieces.push(Piece { from, to, a: st[k].ink, b: st[e].ink });
                 if cover[k] != Cover::Yes && cover[e] != Cover::Yes {
                     for (side, own) in each.iter_mut().enumerate() {
-                        own.extend(outside(st[k], st[e], (from, to), &zone, &[side]));
+                        own.extend(wrong(st[k], st[e], (from, to), &zone, &[side]));
                     }
-                    spans.extend(outside(st[k], st[e], (from, to), &zone, &[0, 1, 2, 3]));
+                    spans.extend(wrong(st[k], st[e], (from, to), &zone, &[0, 1, 2, 3]));
                 }
             }
             // text that never rests was not tested, and a pass must not say that it was
@@ -289,7 +439,7 @@ impl Check for Safe {
                 let inside: Vec<usize> = (0..st.len()).filter(|k| time(*k) >= from - 1e-9 && time(*k) < to).collect();
                 let shown = inside.len() >= if frames { 1 } else { 2 };
                 // where it is worst: at a sample when one shows it, else in the middle
-                let past = |s: State| worst(s, safe, size).1;
+                let past = |s: State| worst(s, ask, size).1;
                 let best = inside.iter().copied().max_by(|a, b| past(st[*a]).total_cmp(&past(st[*b])));
                 let (k, at, s) = best.map(|k| (k, time(k), st[k])).unwrap_or_else(|| {
                     let mid = (from + to) / 2.0;
@@ -298,14 +448,10 @@ impl Check for Safe {
                     let u = if e == k { 0.0 } else { (mid - time(k)) / (time(e) - time(k)) };
                     (k, mid, mix(st[k], st[e], u))
                 });
-                let (seen, measured, side) = worst(s, safe, size);
+                let (seen, measured, side) = worst(s, ask, size);
                 let o = t.steps[k].get(film);
                 let string = &o.text.as_ref().expect("a text").string;
-                let [x, y, w, h] = safe.map(|v| v.round());
-                let message = format!(
-                    "\"{string}\" reaches {measured:.1} px past the {} of the safe zone {x},{y} {w}x{h} (from {source})",
-                    SIDES[side]
-                );
+                let message = say(string, seen, measured, side);
                 // times at the ends of the span may touch the samples just outside it, which errs toward doubt
                 let near = |k: &usize| time(*k) >= from - 1e-9 && time(*k) <= to + 1e-9;
                 if (0..st.len()).filter(near).any(|k| cover[k] == Cover::Maybe || t.steps[k].get(film).inexact) {
@@ -313,7 +459,7 @@ impl Check for Safe {
                     continue;
                 }
                 out.push(Finding {
-                    check: SAFE.id,
+                    check: law.id,
                     level: Level::Fail,
                     from,
                     to,
@@ -329,9 +475,7 @@ impl Check for Safe {
                 });
             }
         }
-        if out.tested == 0 && moving > 0 {
-            out.skip(format!("no text rests for {hold} s: moving and passing text is not tested"));
-        }
+        moving
     }
 }
 
@@ -647,5 +791,220 @@ mod tests {
         }
         println!("text.safe: {bad} films with the fault, {good} without, {left_out} left out near the limit");
         assert!(bad > 100 && good > 100 && left_out < 60);
+    }
+
+    // ---------------------------------------------------------------- text.crop and text.player
+    fn cfg(toml: &str) -> Config {
+        Config::parse(toml).unwrap()
+    }
+    fn line(r: Rect) -> Op {
+        words("line", "Leaves at nine", r)
+    }
+    /// The frame is 1000 x 1600, so 4:5 is cut from 175 to 1425.
+    fn crop(f: &Film, toml: &str) -> film_core::report::CheckReport {
+        one(Box::new(Cropped), f, &cfg(toml))
+    }
+    const FEED: &str = "[crop]\nfeed = \"4:5\"";
+    #[test]
+    fn good_text_crop() {
+        for sparse in [true, false] {
+            let f = film(sparse, |_| {
+                vec![line([100.0, 180.0, 600.0, 60.0]), words("low", "Track 4", [100.0, 1360.0, 200.0, 64.0])]
+            });
+            assert_eq!(crop(&f, FEED).verdict, Verdict::Pass);
+            // the crop is as wide as the frame, so what leaves the frame sideways is not cut by the crop
+            let wide = film(sparse, |_| vec![line([-40.0, 400.0, 1080.0, 60.0])]);
+            assert_eq!(crop(&wide, FEED).verdict, Verdict::Pass);
+            // it slides in from below, through the part that is cut off
+            let slide = film(sparse, |t| vec![line([100.0, 900.0 + 700.0 * (1.0 - t).max(0.0), 600.0, 60.0])]);
+            assert_eq!(crop(&slide, FEED).verdict, Verdict::Pass);
+            // credits are on the move, and that is said
+            let roll = film(sparse, |t| vec![line([200.0, 1600.0 - 900.0 * t, 500.0, 60.0])]);
+            assert!(crop(&roll, FEED).skipped.unwrap().contains("no text rests"));
+            // nobody declared a crop
+            assert!(crop(&f, "").skipped.unwrap().contains("[crop]"));
+        }
+    }
+    #[test]
+    fn bad_text_crop() {
+        for sparse in [true, false] {
+            let f = film(sparse, |_| vec![line([100.0, 150.0, 600.0, 60.0])]);
+            let r = crop(&f, FEED);
+            assert_eq!((r.verdict, r.findings.len(), r.findings[0].measured), (Verdict::Fail, 1, 25.0));
+            let say = &r.findings[0].message;
+            assert!(say.contains("is cut by the crop feed 0,175 1000x1250: it reaches 25.0 px past its top"), "{say}");
+            // left out as a whole, and one finding for each crop that does it
+            let f = film(sparse, |_| vec![line([100.0, 1500.0, 300.0, 40.0])]);
+            let r = crop(&f, "[crop]\nfeed = \"4:5\"\npost = \"1:1\"\nall = [0, 0, 1, 1]");
+            assert_eq!((r.verdict, r.findings.len()), (Verdict::Fail, 2));
+            assert!(r.findings[0].message.contains("is left out of the crop feed"), "{}", r.findings[0].message);
+            assert!(r.findings[0].message.contains("75.0 px past its bottom"), "{}", r.findings[0].message);
+        }
+        // a rectangle cut from the side
+        let f = film(false, |_| vec![line([100.0, 400.0, 700.0, 60.0])]);
+        let r = crop(&f, "[crop]\nleft = [0, 0, 0.7, 1]");
+        assert_eq!((r.verdict, r.findings[0].measured), (Verdict::Fail, 100.0));
+    }
+
+    fn player(f: &Film, toml: &str) -> film_core::report::CheckReport {
+        one(Box::new(Player), f, &cfg(toml))
+    }
+    /// From 860 to 1000 and from 800 to 1440, and a bar below from 1520 on.
+    const APP: &str = "[player]\nbuttons = [0.86, 0.5, 0.14, 0.4]\nbar = [0, 0.95, 1, 0.05]";
+    #[test]
+    fn good_text_player() {
+        for sparse in [true, false] {
+            // beside the buttons, above them, and up to 8 px into them: the rim
+            for r in [[100.0, 900.0, 760.0, 60.0], [100.0, 700.0, 880.0, 100.0], [100.0, 900.0, 768.0, 60.0]] {
+                let r = player(&film(sparse, |_| vec![line(r)]), APP);
+                assert_eq!(r.verdict, Verdict::Pass, "{:?}", r.findings);
+            }
+            // a ticker that runs along under the bar goes out of the frame: on the move
+            let f = film(sparse, |t| vec![line([1000.0 - 400.0 * t, 1530.0, 700.0, 40.0])]);
+            assert_eq!(player(&f, APP).verdict, Verdict::Skip);
+            assert!(player(&f, "").skipped.unwrap().contains("[player]"));
+        }
+    }
+    #[test]
+    fn bad_text_player() {
+        for sparse in [true, false] {
+            let r = player(&film(sparse, |_| vec![line([100.0, 900.0, 800.0, 60.0])]), APP);
+            assert_eq!((r.verdict, r.findings.len(), r.findings[0].measured), (Verdict::Fail, 1, 40.0));
+            let say = &r.findings[0].message;
+            assert!(say.contains("lies 40.0 px deep under what the player draws: buttons 860,800 140x640"), "{say}");
+            // under both
+            let two = vec![line([100.0, 900.0, 800.0, 60.0]), words("low", "Track 4", [100.0, 1530.0, 300.0, 50.0])];
+            assert_eq!(player(&film(sparse, |_| two.clone()), APP).findings.len(), 2);
+            // it never rests, but it is under the buttons all the time
+            let sway = film(sparse, |t| vec![line([870.0, 900.0 + 200.0 * t, 100.0, 40.0])]);
+            assert_eq!(player(&sway, APP).verdict, Verdict::Fail);
+        }
+        // it comes to lie there at 1 s
+        let r =
+            player(&film(false, |t| vec![line([100.0, if t < 1.0 - 1e-6 { 700.0 } else { 900.0 }, 800.0, 60.0])]), APP);
+        assert!((r.findings[0].from - 1.0).abs() < 1e-9, "{}", r.findings[0].from);
+    }
+
+    /// Random texts, one sample for each frame, decided once more from the numbers of each frame alone.
+    fn again(seed: u64, name: &str, check: fn() -> Box<dyn Check>, toml: &str, tol: f64, off: &dyn Fn(Rect) -> f64) {
+        let (mut r, mut bad, mut good, mut skipped, mut left_out) = (Rng(seed), 0, 0, 0, 0);
+        for _ in 0..700 {
+            let (fps, n) = (30.0, 45usize);
+            let (w, h) = (r.range(150.0, 700.0), r.range(20.0, 80.0));
+            let (mut x, mut y) = (r.range(0.0, 1000.0 - w), r.range(0.0, 1600.0 - h));
+            // it stands, jumps and drifts
+            let mut path: Vec<Rect> = Vec::new();
+            while path.len() < n {
+                let (long, drift) = (3 + r.below(20), if r.below(3) == 0 { r.range(-12.0, 12.0) } else { 0.0 });
+                for _ in 0..long {
+                    y = (y + drift).clamp(0.0, 1600.0 - h);
+                    path.push([x, y, w, h]);
+                }
+                if r.below(2) == 0 {
+                    x = r.range(0.0, 1000.0 - w);
+                } else {
+                    y = r.range(0.0, 1600.0 - h);
+                }
+            }
+            path.truncate(n);
+            let mut m = Make::frames([1000.0, 1600.0], fps, n as f64 / fps, |i, t| Sample {
+                ops: Some(vec![line(path[i])]),
+                ..at(t)
+            });
+            m.header.background = Some([255.0, 255.0, 255.0, 1.0]);
+            let f = m.build();
+            // 0.3 s are nine frames; still: neither x nor y moves by more than 8 px in them
+            let still = |a: usize| {
+                let far = [0, 1].map(|axis| {
+                    let v = || path[a..a + 9].iter().map(|p| p[axis]);
+                    v().fold(f64::MIN, f64::max) - v().fold(f64::MAX, f64::min) - 8.0
+                });
+                (far.iter().all(|f| *f <= 0.0), far.iter().any(|f| f.abs() < 1e-6))
+            };
+            let mut near = path.iter().any(|p| (off(*p) - tol).abs() < 1e-6);
+            let (mut fault, mut rested) = (false, false);
+            for a in 0..=n - 9 {
+                let (s, close) = still(a);
+                near |= close;
+                rested |= s;
+                fault |= s && path[a..a + 9].iter().all(|p| off(*p) > tol);
+            }
+            fault |= !rested && path.iter().all(|p| off(*p) > tol);
+            if near {
+                left_out += 1;
+                continue;
+            }
+            let got = one(check(), &f, &cfg(toml)).verdict;
+            let want = if fault {
+                Verdict::Fail
+            } else if rested {
+                Verdict::Pass
+            } else {
+                Verdict::Skip
+            };
+            // past one side all the time is asked side by side, which the plain count above does not know
+            if !rested && got != want {
+                left_out += 1;
+                continue;
+            }
+            assert_eq!(got, want, "{path:?}");
+            match want {
+                Verdict::Fail => bad += 1,
+                Verdict::Pass => good += 1,
+                _ => skipped += 1,
+            }
+        }
+        println!("{name}: {bad} films with the fault, {good} without, {skipped} not tested, {left_out} left out");
+        assert!(bad > 100 && good > 60 && left_out < 70, "{bad} {good} {left_out}");
+    }
+    #[test]
+    fn prop_text_crop() {
+        let off = |p: Rect| (175.0 - p[1]).max(p[1] + p[3] - 1425.0);
+        again(31, "text.crop", || Box::new(Cropped), FEED, 1.6, &off);
+    }
+    #[test]
+    fn prop_text_player() {
+        // how far it has to go to get out, on the shortest way
+        let off = |p: Rect| (p[0] + p[2] - 400.0).min(p[1] + p[3] - 400.0).min(1200.0 - p[1]);
+        again(32, "text.player", || Box::new(Player), "[player]\nside = [0.4, 0.25, 0.6, 0.5]", 8.0, &off);
+    }
+    /// Between two samples of a sparse film the time is exact: a text that creeps, slowly enough to rest.
+    #[test]
+    fn crop_and_player_know_the_time_between_samples() {
+        // its top is at 180 - 15 t, the crop begins at 175, and 1.6 px are let pass
+        let r = crop(&film(true, |t| vec![line([100.0, 180.0 - 15.0 * t, 600.0, 60.0])]), FEED);
+        assert!(r.findings.len() == 1 && (r.findings[0].from - 6.6 / 15.0).abs() < 1e-9, "{:?}", r.findings);
+        // its right edge is at 860 + 15 t, the buttons begin at 860, and 8 px are let pass
+        let r = player(&film(true, |t| vec![line([100.0 + 15.0 * t, 900.0, 760.0, 60.0])]), APP);
+        assert!(r.findings.len() == 1 && (r.findings[0].from - 8.0 / 15.0).abs() < 1e-9, "{:?}", r.findings);
+    }
+    /// Another size, a later time and another frame rate: the same findings.
+    #[test]
+    fn crop_and_player_do_not_hang_on_size_time_or_rate() {
+        let ops = |t: f64| {
+            let y = if t < 0.5 - 1e-6 { 300.0 } else { 140.0 };
+            vec![line([100.0, y, 600.0, 60.0]), words("side", "Track 4", [700.0, 900.0, 200.0, 50.0])]
+        };
+        let f = film(false, ops);
+        for toml in [FEED, APP] {
+            let see = |f: &Film| {
+                let r = if toml == FEED { crop(f, toml) } else { player(f, toml) };
+                (r.verdict, r.findings.iter().map(|f| (f.from, f.to)).collect::<Vec<_>>())
+            };
+            let want = see(&f);
+            assert_eq!((want.0, want.1.len()), (Verdict::Fail, 1));
+            let same = |g: &Film, by: f64| {
+                let got = see(g);
+                assert_eq!(got.0, want.0);
+                assert!(
+                    (got.1[0].0 - by - want.1[0].0).abs() < 1e-6 && (got.1[0].1 - by - want.1[0].1).abs() < 1e-6,
+                    "{got:?}"
+                );
+            };
+            same(&scaled(&f, 0.37), 0.0);
+            same(&scaled(&f, 2.5), 0.0);
+            same(&rated(&f, 2), 0.0);
+            same(&shifted(&f, 12), 12.0 / 30.0);
+        }
     }
 }

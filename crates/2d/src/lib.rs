@@ -7,6 +7,7 @@ pub mod calm;
 pub mod frame;
 pub mod geom;
 pub mod ground;
+pub mod held;
 pub mod legible;
 pub mod page;
 pub mod pixels;
@@ -30,6 +31,7 @@ pub fn checks() -> Vec<Box<dyn Check>> {
         seam::checks(),
         pixels::checks(),
         calm::checks(),
+        held::checks(),
         sound::checks(),
     ]
     .into_iter()

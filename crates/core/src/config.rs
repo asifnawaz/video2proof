@@ -19,9 +19,38 @@ pub struct Config {
     pub safe: BTreeMap<String, Rect>,
     /// name to x, y, w, h as shares of the frame: parts of the picture that the checks on tiles leave out
     pub ignore: BTreeMap<String, Rect>,
+    /// name to a part of the frame that is shown somewhere else on its own
+    pub crop: BTreeMap<String, Crop>,
+    /// name to x, y, w, h as shares of the frame: what a player draws over, such as its buttons
+    pub player: BTreeMap<String, Rect>,
     pub checks: BTreeMap<String, CheckConfig>,
     pub waive: Vec<Waive>,
     pub intent: Intent,
+}
+/// A second crop: a rectangle in shares of the frame, or the largest one of a ratio in the middle of it.
+#[derive(Debug, Clone, Copy, PartialEq)]
+pub enum Crop {
+    Box(Rect),
+    /// width over height
+    Ratio(f64),
+}
+impl Crop {
+    /// "4:5": width to height.
+    fn ratio(s: &str) -> Option<Crop> {
+        let (w, h) = s.split_once(':')?;
+        let n = |v: &str| v.trim().parse::<f64>().ok().filter(|v| *v > 0.0 && *v < 1e6);
+        Some(Crop::Ratio(n(w)? / n(h)?))
+    }
+    /// The rectangle in pixels of a frame of this size.
+    pub fn rect(self, [w, h]: [f64; 2]) -> Rect {
+        match self {
+            Crop::Box(r) => [r[0] * w, r[1] * h, r[2] * w, r[3] * h],
+            Crop::Ratio(k) => {
+                let (cw, ch) = (w.min(h * k), h.min(w / k));
+                [(w - cw) / 2.0, (h - ch) / 2.0, cw, ch]
+            }
+        }
+    }
 }
 #[derive(Debug, Clone, Default)]
 pub struct CheckConfig {
@@ -178,9 +207,15 @@ impl Config {
                         }
                     }
                 }
-                ([table @ ("safe" | "ignore")], false) => {
-                    let to = if *table == "safe" { &mut c.safe } else { &mut c.ignore };
+                ([table @ ("safe" | "ignore" | "player" | "crop")], false) => {
                     for (k, (v, n)) in &t.keys {
+                        if let ("crop", Value::String(s)) = (*table, v) {
+                            let r = Crop::ratio(s).ok_or_else(|| {
+                                (*n, format!("crop.{k} is a ratio such as \"4:5\", or [x, y, width, height] in shares of the frame"))
+                            })?;
+                            c.crop.insert(k.clone(), r);
+                            continue;
+                        }
                         let r: Rect = serde_json::from_value(v.clone()).map_err(|_| {
                             (*n, format!("{table}.{k} is [x, y, width, height], four shares of the frame"))
                         })?;
@@ -188,7 +223,12 @@ impl Config {
                         if !(inside(r[0], r[2]) && inside(r[1], r[3])) {
                             return Err((*n, format!("{table}.{k} must lie inside the frame. The numbers are shares from 0 to 1, not pixels")));
                         }
-                        to.insert(k.clone(), r);
+                        match *table {
+                            "safe" => c.safe.insert(k.clone(), r),
+                            "ignore" => c.ignore.insert(k.clone(), r),
+                            "player" => c.player.insert(k.clone(), r),
+                            _ => c.crop.insert(k.clone(), Crop::Box(r)).map(|_| r),
+                        };
                     }
                 }
                 (["check", id], false) => {
@@ -232,7 +272,7 @@ impl Config {
                 (["level"], false) => c.intent.level = Some(typed(&t)?),
                 ([name], array) => {
                     let lists = ["waive", "subject", "contact", "apart", "inside", "axis", "spin", "dark", "cue"];
-                    let plain = ["safe", "ignore", "check", "level"];
+                    let plain = ["safe", "ignore", "crop", "player", "check", "level"];
                     return Err((
                         t.line,
                         if !array && lists.contains(name) {
@@ -609,6 +649,12 @@ reason = "the words merge on purpose"
             ("[ignore]\ncaptions = [0, 900, 1080, 180]", 2, "ignore.captions must lie inside"),
             ("[ignore]\ncaptions = 0.9", 2, "ignore.captions is [x, y"),
             ("[[ignore]]", 1, "write [ignore]"),
+            ("[crop]\nfeed = \"4 by 5\"", 2, "4:5"),
+            ("[crop]\nfeed = \"0:5\"", 2, "4:5"),
+            ("[crop]\nfeed = 0.8", 2, "crop.feed"),
+            ("[player]\nbuttons = [900, 0, 100, 400]", 2, "shares"),
+            ("[player]\nbuttons = \"4:5\"", 2, "player.buttons"),
+            ("[[player]]\nx = 1", 1, "[player]"),
             ("[check.text.safe]", 1, "[check.\"text.safe\"]"),
             ("[check.\"text.safe\"]\nhold = \"x\"", 2, "number"),
             ("[check.\"a.b\"]\n[check.\"a.b\"]", 2, "twice"),
@@ -635,6 +681,18 @@ reason = "the words merge on purpose"
         }
     }
 
+    #[test]
+    fn a_crop_is_a_rectangle_or_a_ratio_in_the_middle() {
+        let c = Config::parse(
+            "[crop]\nfeed = \"4:5\"\npost = [0.1, 0.2, 0.5, 0.5]\nwide = \"16:9\"\n[player]\nbar = [0, 0.9, 1, 0.1]",
+        )
+        .unwrap();
+        assert_eq!(c.crop["feed"].rect([1080.0, 1920.0]), [0.0, 285.0, 1080.0, 1350.0]);
+        assert_eq!(c.crop["feed"].rect([1000.0, 500.0]), [300.0, 0.0, 400.0, 500.0]);
+        assert_eq!(c.crop["post"].rect([100.0, 200.0]), [10.0, 40.0, 50.0, 100.0]);
+        assert_eq!(c.crop["wide"].rect([1920.0, 1080.0]), [0.0, 0.0, 1920.0, 1080.0]);
+        assert_eq!(c.player["bar"], [0.0, 0.9, 1.0, 0.1]);
+    }
     #[test]
     fn who_wins_the_safe_rectangle() {
         let mut m = testkit::Make::sparse([200.0, 100.0], 10.0, 1.0);

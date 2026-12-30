@@ -1,7 +1,7 @@
 //! The command demo: films with known faults, inside the program.
 use crate::{args::Args, registry, say};
 use film_core::{
-    config::{Config, Loudness},
+    config::{Config, Crop, Loudness},
     film::Film,
     report,
 };
@@ -31,10 +31,17 @@ pub fn run(a: Args) -> Result<u8, String> {
     let mut broken = false;
     for (name, text) in FILMS.iter().filter(|f| names.contains(&f.0)) {
         let film = Film::parse(text).map_err(|e| format!("{name}: {e}"))?;
-        // how loud a film should be is for the user to say, so the demo says it like a user
+        // how loud a film should be, how it is cropped and what a player covers is for the user to say, so the demo says it
+        // like a user
         let loudness = film.sound.as_ref().map(|_| Loudness::named("ebu-r128")).transpose()?;
-        let with = loudness.as_ref().map_or(String::new(), |l| format!(", with --loudness {}", l.name));
-        let r = report::run(&film, &Config { loudness, ..Default::default() }, all.checks());
+        let mut with = loudness.as_ref().map_or(String::new(), |l| format!(", with --loudness {}", l.name));
+        let mut cfg = Config { loudness, ..Default::default() };
+        if *name == "bad-2d" {
+            cfg.crop.insert("feed".into(), Crop::Ratio(0.8));
+            cfg.player.insert("caption".into(), [0.0, 0.84, 0.8, 0.1]);
+            with = ", with [crop] feed = \"4:5\" and [player] caption = [0, 0.84, 0.8, 0.1]".into();
+        }
+        let r = report::run(&film, &cfg, all.checks());
         broken |= r.broken();
         say(&format!(
             "{name}: {} samples, {} s{with}\n\n{}\n",

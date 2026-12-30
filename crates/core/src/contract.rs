@@ -34,6 +34,8 @@ pub enum Need {
     Materials,
     Intent,
     Safe,
+    Crop,
+    Player,
     Sound,
 }
 impl Need {
@@ -50,6 +52,8 @@ impl Need {
             Need::Materials => "a node with a material",
             Need::Sound => "the sound of a video (sound)",
             Need::Intent => concat!("declared intent, in the film or in ", crate::name!(), ".toml"),
+            Need::Crop => concat!("a second crop: [crop] in ", crate::name!(), ".toml"),
+            Need::Player => concat!("the parts that a player draws over: [player] in ", crate::name!(), ".toml"),
             Need::Safe => {
                 concat!("a safe rectangle: --profile, [safe] in ", crate::name!(), ".toml, or safe in the header")
             }

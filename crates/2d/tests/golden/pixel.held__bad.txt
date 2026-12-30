@@ -1,0 +1,4 @@
+INFO  pixel.held  0.560-0.640 s  line 16
+      one picture stands for 0.080 s inside a move in which 0.040 s is usual
+      fix: render the move again at the frame rate of the film, and look for frames that came late or twice
+PASS  1 checks: 0 pass, 0 fail, 1 info, 0 unsure, 0 skip; 0 waived

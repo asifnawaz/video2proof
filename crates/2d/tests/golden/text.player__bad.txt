@@ -1,0 +1,4 @@
+FAIL  text.player  0.000-2.000 s  line 2
+      "Platform 4" lies 69.6 px deep under what the player draws: buttons 950,864 130x768
+      fix: move the text clear of the part, or make it narrower
+FAIL  1 checks: 0 pass, 1 fail, 0 info, 0 unsure, 0 skip; 0 waived

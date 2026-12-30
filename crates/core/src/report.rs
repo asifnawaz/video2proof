@@ -260,6 +260,8 @@ fn has(film: &Film, cfg: &Config, n: Need) -> bool {
         Need::Lights => any(&|s| s.lights.is_some()),
         Need::Sound => film.sound.is_some(),
         Need::Intent => film.intent != Intent::default(),
+        Need::Crop => !cfg.crop.is_empty(),
+        Need::Player => !cfg.player.is_empty(),
         Need::Safe => cfg.safe_rect("text", &film.header).is_some(),
     }
 }

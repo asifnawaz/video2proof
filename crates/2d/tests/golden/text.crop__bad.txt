@@ -1,0 +1,7 @@
+FAIL  text.crop  0.000-2.000 s  line 2
+      "Leaves at nine" is cut by the crop feed 0,285 1080x1350: it reaches 45.0 px past its top
+      fix: move the text into the part that all crops share, or give the crop its own layout
+FAIL  text.crop  0.000-2.000 s  line 2
+      "Seats at the front" is left out of the crop feed 0,285 1080x1350: it lies 65.0 px past its bottom
+      fix: move the text into the part that all crops share, or give the crop its own layout
+FAIL  1 checks: 0 pass, 1 fail, 0 info, 0 unsure, 0 skip; 0 waived

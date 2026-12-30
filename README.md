@@ -6,7 +6,7 @@ It works them out from geometry, colour and time, not from opinion. A recording 
 
 It does not judge taste. It says "this text leaves the safe zone from 0.000 to 3.000 s" or "the camera passes through the pillar at 0.950 s", and it says UNSURE or SKIP when the recording cannot settle a law.
 
-Status: version 0.2, early. There are 55 checks for 2D, 3D, pixels and sound ([docs/CHECKS.md](docs/CHECKS.md)), and recorders for canvas 2D, three.js, Blender, glTF and video files. See [What does not work](#what-does-not-work) before you rely on it.
+Status: version 0.2, early. There are 58 checks for 2D, 3D, pixels and sound ([docs/CHECKS.md](docs/CHECKS.md)), and recorders for canvas 2D, three.js, Blender, glTF and video files. See [What does not work](#what-does-not-work) before you rely on it.
 
 ## A real result
 
@@ -45,13 +45,13 @@ With all checks, the same two films and the same films with the faults repaired:
 
 ```text
 $ video2proof check examples/bad-2d.jsonl | tail -1
-FAIL  55 checks: 6 pass, 11 fail, 0 info, 0 unsure, 38 skip; 0 waived
+FAIL  58 checks: 6 pass, 11 fail, 0 info, 0 unsure, 41 skip; 0 waived
 $ video2proof check examples/good-2d.jsonl | tail -1
-PASS  55 checks: 17 pass, 0 fail, 0 info, 0 unsure, 38 skip; 0 waived
+PASS  58 checks: 17 pass, 0 fail, 0 info, 0 unsure, 41 skip; 0 waived
 $ video2proof check examples/bad-3d.jsonl | tail -1
-FAIL  55 checks: 6 pass, 11 fail, 0 info, 0 unsure, 38 skip; 0 waived
+FAIL  58 checks: 6 pass, 11 fail, 0 info, 0 unsure, 41 skip; 0 waived
 $ video2proof check examples/good-3d.jsonl | tail -1
-PASS  55 checks: 17 pass, 0 fail, 0 info, 0 unsure, 38 skip; 0 waived
+PASS  58 checks: 17 pass, 0 fail, 0 info, 0 unsure, 41 skip; 0 waived
 ```
 
 A check is skipped when the film lacks what it needs: a 2D film has no camera, so the 3D checks have nothing to test. The report names the reason for each.
@@ -125,6 +125,12 @@ on = "op:road"
 from = 0
 to = 3
 
+[crop]                        # the film is also shown as this part of it
+feed = "4:5"                  # cut from the middle, or [x, y, w, h] in shares
+
+[player]                      # what the player draws over the picture
+buttons = [0.86, 0.5, 0.14, 0.4]
+
 [[cue]]                       # something is seen at 2.4 s, and its sound begins with it
 at = 2.4
 name = "door"
@@ -159,7 +165,7 @@ $ video2proof check examples/bad-2d.jsonl --format json | node docs/examples/fix
 changed the film for: box.apart, box.contact, box.frame, box.hidden, box.inside, box.opaque, box.size, text.contrast, text.font, text.overlap, text.safe
 $ video2proof check /tmp/video2proof-fixed.jsonl > /tmp/video2proof-fixed.txt; echo "exit $?"; tail -1 /tmp/video2proof-fixed.txt
 exit 0
-PASS  55 checks: 17 pass, 0 fail, 0 info, 0 unsure, 38 skip; 0 waived
+PASS  58 checks: 17 pass, 0 fail, 0 info, 0 unsure, 41 skip; 0 waived
 ```
 
 ## A 3D example
@@ -178,14 +184,14 @@ The camera moves 0.15 m between those two samples. Its straight path crosses the
 
 ## What is checked
 
-[docs/CHECKS.md](docs/CHECKS.md) lists all 55 checks, with one page for each: its law, its limits and where they come from, why a finding is right, what it cannot see, and a real run. A check can say FAIL only if it has a stated law, a test on a known-good and a known-bad film, and a property test against a slow second method. Otherwise it is at most INFO. A check that tested nothing says SKIP, never PASS.
+[docs/CHECKS.md](docs/CHECKS.md) lists all 58 checks, with one page for each: its law, its limits and where they come from, why a finding is right, what it cannot see, and a real run. A check can say FAIL only if it has a stated law, a test on a known-good and a known-bad film, and a property test against a slow second method. Otherwise it is at most INFO. A check that tested nothing says SKIP, never PASS.
 
 ## What does not work
 
 Plainly, as of this version:
 
 - **It sees only what the recorder wrote.** In 3D: no shader effects, no post-processing, no lines or points. A material with a shader of its own, holes, or no depth write leads to UNSURE where it matters.
-- **A plain video file gets only the checks of pixels and sound**: seven of the picture (flashes, freeze, black, burnt highlights, and how much of it moves: still, dull, never at rest) and, when it has a sound track, seven of the sound (true peak, clipping, a late start, long silence, a sound that breaks off, a click, and a sound and picture of different length). Loudness needs a target, and a sound that belongs to a picture has to be declared.
+- **A plain video file gets only the checks of pixels and sound**: eight of the picture (flashes, freeze, black, burnt highlights, a picture shown twice inside a move, and how much of it moves: still, dull, never at rest) and, when it has a sound track, seven of the sound (true peak, clipping, a late start, long silence, a sound that breaks off, a click, and a sound and picture of different length). Loudness needs a target, and a sound that belongs to a picture has to be declared.
 - **Most sound checks only warn.** Nobody can prove from a file that a silence or a hard stop was not wanted, so they give INFO until you state a number. They hear no words, no wrong note and no ugly mix. The page of each check in docs/checks says on what it was tried. video2proof does not read text or shapes back out of pixels.
 - Most checks for subjects, contacts and pairs need intent that you declare. Without it they are SKIP.
 - Text that passes through (a slide-in, credits, a ticker) is not held to the safe zone. A caption word that is drawn again over the wrong place of its own line is not found.

@@ -1,6 +1,6 @@
 # Checks
 
-There are 55 checks in this version: 43 can report FAIL and 12 report INFO. Each has a page with its limits and their sources, why a finding is right, what it does not see, its tests and a real run. The table and the pages are written from what the program itself says (`video2proof explain --all`), and a test fails when they differ.
+There are 58 checks in this version: 45 can report FAIL and 13 report INFO. Each has a page with its limits and their sources, why a finding is right, what it does not see, its tests and a real run. The table and the pages are written from what the program itself says (`video2proof explain --all`), and a test fails when they differ.
 
 <!-- table -->
 | check | grade | law |
@@ -30,6 +30,7 @@ There are 55 checks in this version: 43 can report FAIL and 12 report INFO. Each
 | [`pixel.dull`](checks/pixel.dull.md) | INFO | There is no stretch of dull seconds or more in which, at every frame, the tiles whose mean luma is more than change levels away from what it was back seconds earlier are a single one, or make up less than share of the picture. |
 | [`pixel.flash`](checks/pixel.flash.md) | FAIL | At no time do cells that make up more than a quarter of a 10 degree field of view, wherever in the frame it lies, each go through more than three flashes (pairs of opposing luminance changes of 0.10 or more, the darker state under 0.80) within one second. |
 | [`pixel.freeze`](checks/pixel.freeze.md) | INFO | The picture does not stay still: the mean luma change from one decoded frame to the next is not under change for as long as still seconds. |
+| [`pixel.held`](checks/pixel.held.md) | INFO | Where three pictures before one and three after it go by evenly and keep changing, that one does not stand over times as long as they usually do and extra seconds longer, unless it stands longer than pause seconds. |
 | [`pixel.rest`](checks/pixel.rest.md) | INFO | A film of at least film seconds has a stretch of rest seconds or more in which, at every frame, the tiles whose mean luma is more than change levels away from what it was back seconds earlier are a single one, or make up less than share of the picture. |
 | [`pixel.still`](checks/pixel.still.md) | INFO | There is no stretch of still seconds or more in which, at every frame, the tiles whose mean luma is more than change levels away from what it was back seconds earlier are a single one, or make up less than share of the picture. |
 | [`rig.length`](checks/rig.length.md) | FAIL | Every bone of a rig declared rigid keeps its rest length, up to the scale of the root. |
@@ -47,10 +48,12 @@ There are 55 checks in this version: 43 can report FAIL and 12 report INFO. Each
 | [`sound.stop`](checks/sound.stop.md) | FAIL | There is no time, but for the end of the track and a cut of the picture, at which the level falls by fall dB within 20 ms and stays 20 dB down for away seconds, when the sound had been going on evenly for even seconds or its background goes with it. |
 | [`spin.alias`](checks/spin.alias.md) | FAIL | A declared spin moves by less than half a repeat from one frame to the next, so it does not look still, slow or backwards. |
 | [`text.contrast`](checks/text.contrast.md) | FAIL | Settled text that is meant to be read now has no tenth of its ink box on which its WCAG contrast ratio against what lies under it is under 3. |
+| [`text.crop`](checks/text.crop.md) | FAIL | Text that rests and is settled lies inside every declared crop, but for tol, and so does, at some time, text that drifts through the picture. A side of the crop on the edge of the frame is no side. |
 | [`text.font`](checks/text.font.md) | FAIL | The first font family named by a text is there, as far as the recording can tell. |
 | [`text.hidden`](checks/text.hidden.md) | INFO | Settled text is not covered by solid layers painted later over 5 to 95 percent of its ink box. |
 | [`text.last`](checks/text.last.md) | FAIL | When texts that came one after another leave together, each one that came after at least two of the others was settled for at least read seconds for each of its words. |
 | [`text.overlap`](checks/text.overlap.md) | FAIL | Two different settled texts, neither of them faint nor a pale backdrop of the other, do not overlap by more than a quarter of the smaller font size, unless an opaque layer lies between them. |
+| [`text.player`](checks/text.player.md) | FAIL | Text that rests and is settled does not reach more than tol, in both directions, into any declared part of the frame that a player draws over, and text that drifts through the picture is not in one all the time. |
 | [`text.safe`](checks/text.safe.md) | FAIL | Text that rests and is settled lies inside the declared safe rectangle, and so does, at some time, text that drifts through the picture. |
 | [`text.size`](checks/text.size.md) | FAIL | Settled text has a font size of at least min_share of the frame height. |
 | [`text.time`](checks/text.time.md) | FAIL | A text that stays settled for a stretch of time has at most max_cps characters for each second of it. |
@@ -74,7 +77,7 @@ The verdict of a film is FAIL if any check failed, else UNSURE if any check is U
 
 ## Speed
 
-Measured once on a shared machine, release build, all checks unless said otherwise. The films of the last two rows are made by [examples/many_texts.mjs](examples/many_texts.mjs), the others by a script that is not in the repository.
+Measured once on a shared machine, release build, all checks unless said otherwise. The films of the rows with `text.contrast` and `text.overlap` are made by [examples/many_texts.mjs](examples/many_texts.mjs), the others by a script that is not in the repository.
 
 | film | time | memory |
 |---|---|---|
@@ -85,3 +88,5 @@ Measured once on a shared machine, release build, all checks unless said otherwi
 | one minute of 1080 x 1920 video at 30 frames a second with two channels of sound | 3.1 s; without its sound 3.0 s, and 0.6 s less of processor time | 258 MB |
 | 2D, 1 frame, 2,000 texts over each other, `text.contrast` alone | 0.4 s | 8 MB |
 | the same, `text.overlap` alone | 0.3 s | 8 MB |
+| 2D, 1 frame, 2,000 texts, `text.crop` alone with three crops | 0.03 s | |
+| the same number, `text.player` alone with two parts | 0.02 s | |

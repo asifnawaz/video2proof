@@ -100,6 +100,8 @@ pub enum Need {
     Materials,
     Intent,
     Safe,
+    Crop,
+    Player,
     Sound,
 }
 impl Need {
@@ -116,6 +118,8 @@ impl Need {
             Need::Materials => "a node with a material",
             Need::Sound => "the sound of a video (sound)",
             Need::Intent => "declared intent, in the film or in video2proof.toml",
+            Need::Crop => "a second crop: [crop] in video2proof.toml",
+            Need::Player => "the parts that a player draws over: [player] in video2proof.toml",
             Need::Safe => "a safe rectangle: --profile, [safe] in video2proof.toml, or safe in the header",
         }
     }
@@ -338,14 +342,14 @@ pub fn record(path: &std::path::Path, o: &Options) -> Result<Vec<video2proof_cor
 - `tested` 0 and no finding: SKIP with "nothing to test", never PASS.
 - A FAIL whose measured value lies within its own `bound` of the limit, or is not a number: lowered to INFO and reported as UNSURE. A plain fact uses measured 1, limit 0, bound 0.
 - `seen` ids are written as references (`op:title`, `node:hero`, `joint:body/foot`); a text without an id is `text:` and its string. Waivers match on them.
-- `Need::Safe` is met by the header, a named profile or `[safe]`.
+- `Need::Safe` is met by the header, a named profile or `[safe]`; `Need::Crop` and `Need::Player` only by `[crop]` and `[player]`.
 - A waiver needs a reason. The whole finding must lie within its times (half a frame is forgiven), so a fault that grows comes back. The finding stays in the output, marked, and counted under `waived`. A waiver that matches nothing gives a note.
 - A panic inside a check is caught and reported as an internal error, exit code 3.
 - Verdict of a check: FAIL, else UNSURE, else INFO, else PASS. The verdict of the film goes the same way: FAIL if any check fails; else UNSURE if any check is UNSURE, because one open question leaves the film open; else PASS if any check came to PASS or INFO; else SKIP, because a film on which nothing was tested has not passed. The counts show the rest. The exit code follows the counts: 1 for a FAIL, and with `--strict` for an UNSURE too.
 
 ### Tests every FAIL law must have
 
-In the crate of the check, named after the id with dots as underscores: `good_text_safe`, `bad_text_safe`, `prop_text_safe`. The property test makes random films, decides each with a slow independent method (dense sampling or plain enumeration, not the same helper functions), and compares. Films within the stated bound of the limit are left out and their number is printed. A test in the command line crate reads `checks()` and the sources, and fails the build when a law of grade FAIL has no such three tests. Two more tests there run every registered check: `demo.rs` on the six demo films (the good ones must stay clean; the bad ones hold a known fault for 31 checks, and a check that exists must find its own), and `broken.rs` on films with odd numbers in them, where no check may panic.
+In the crate of the check, named after the id with dots as underscores: `good_text_safe`, `bad_text_safe`, `prop_text_safe`. The property test makes random films, decides each with a slow independent method (dense sampling or plain enumeration, not the same helper functions), and compares. Films within the stated bound of the limit are left out and their number is printed. A test in the command line crate reads `checks()` and the sources, and fails the build when a law of grade FAIL has no such three tests. Two more tests there run every registered check: `demo.rs` on the six demo films (the good ones must stay clean; the bad ones hold a known fault for 33 checks, and a check that exists must find its own), and `broken.rs` on films with odd numbers in them, where no check may panic.
 
 Two further properties apply to every check: scaling the frame and all coordinates by k scales boxes by k and keeps the verdict when limits are shares; shifting all times by d shifts the findings by d.
 
@@ -360,6 +364,8 @@ The tables give the plan of each check. The page of the check in [checks/](check
 | id | grade | law | limit and where it comes from | decided by |
 |---|---|---|---|---|
 | `text.safe` | FAIL | Text that rests and is settled lies inside the declared safe rectangle, and so does, at some time, text that drifts through the picture. | 0.5 px; `hold` 0.3 s; it rests while it moves no further than `drift`, 0.005 of the frame height, within `hold`; text that never rests fails when it stays past one side all its life, for `stay` 1 s or more, and never leaves the frame (choices). Runs only when a safe zone was declared | linear, exact |
+| `text.crop` | FAIL | A second crop neither cuts text that rests nor leaves it out. | `tol` 0.001 of the frame height (choice); the crop is the user's | as `text.safe`, once for each crop |
+| `text.player` | FAIL | Text that rests is not under what a player draws. | `tol` 0.005 of the frame height (choice); the parts are the user's | as `text.safe`, once for each part |
 | `text.overlap` | FAIL | Two different settled texts do not run into each other. | overlap deeper than 0.25 of the smaller font size (choice: tight lines share a few percent, letters collide well before a quarter); `hold` 0.3 s. A faint text, and a big pale one behind a text that reads well, are decoration and not tested | rectangles linear, exact; turned text is UNSURE |
 | `text.contrast` | FAIL | Settled text differs from what lies under it by the WCAG ratio. | FAIL under 3.0 on at least 10 percent of the ink box (WCAG 2.2 SC 1.4.3, large text); 3.0 to 4.5 is INFO, or FAIL when the user states `min_ratio`; `hold` 0.3 s. The 10 percent is a choice. Text that looks like decoration, a watermark or a control that is off is INFO. So is, when it can be read for its full reading time (20 characters a second), a text with the colour of its ground (up to 1.05:1 and 8 codes) before and after that, and one that moves or fades in or out and is hard to read for up to a second; a text that was not visible and is readable from one frame to the next is UNSURE | the outlines of the layers cut into rectangles; interval arithmetic on composited colour, at samples |
 | `text.hidden` | INFO | Settled text is not partly covered by something painted later. | 5 to 95 percent covered | exact area for rectangles |
@@ -382,6 +388,7 @@ The tables give the plan of each check. The page of the check in [checks/](check
 | `pixel.still` | INFO | The picture as a whole does not stand still. | under 0.2 percent of the tiles, or one tile, change by more than 2 levels against 0.25 s earlier, for 2 s (choice) | at samples |
 | `pixel.dull` | INFO | Something happens in the picture. | under 0.4 percent of the tiles, or one tile, change by more than 8 levels against 0.25 s earlier, for 10 s (choice) | at samples |
 | `pixel.rest` | INFO | The picture comes to rest somewhere. | a stretch as in `pixel.dull` of 1 s, in a film of 5 s or more (choice) | at samples |
+| `pixel.held` | INFO | No picture is held inside an even move. | 1.5 times as long as the pictures around, 0.025 s longer at least, up to 0.3 s (choice) | at samples |
 | `pixel.black` | INFO | The picture is not black. | 99 percent at code 0 for 0.5 s (choice) | at samples |
 | `pixel.clip` | INFO | Highlights are not burnt out. | 10 percent at code 255 (choice) | at samples |
 
@@ -456,6 +463,12 @@ text = [0.08, 0.14, 0.84, 0.51]   # x, y, width, height as shares; wins over the
 
 [ignore]
 captions = [0, 0.9, 1, 0.1]       # x, y, width, height as shares, under any name; pixel.still, pixel.dull and pixel.rest leave it out
+
+[crop]
+feed = "4:5"                      # a part of the frame that is shown on its own: a ratio, cut from the middle, or a rectangle in shares
+
+[player]
+buttons = [0.86, 0.5, 0.14, 0.4]  # what a player draws over the picture, in shares, under any name
 
 [check."text.contrast"]
 min_ratio = 4.5                   # a stated number may turn INFO into FAIL
@@ -561,7 +574,7 @@ video2proof/
   Cargo.toml                      workspace: resolver 2, members crates/*
   crates/
     core/src/                     model contract solve math color sound film fast config registry report testkit
-    2d/src/                       text legible boxes frame pixels calm sound, and geom shape sweep ground track rig
+    2d/src/                       text legible boxes frame pixels calm held sound, and geom shape sweep ground track rig
     3d/src/                       camera view touch rig surface, and geom raster scene
     record/src/                   gltf video picture sound container
     2d/tests, 3d/tests            golden/ID__NAME.jsonl .txt .toml

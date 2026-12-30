@@ -1,7 +1,7 @@
 //! The demo films are golden films for every check at once: the good ones must stay clean, and the bad ones hold a known
 //! fault for each check named here. A check that does not exist yet is passed over and counted.
 use film_core::{
-    config::{Config, Loudness},
+    config::{Config, Crop, Loudness},
     contract::*,
     film::Film,
     report,
@@ -19,10 +19,15 @@ fn checks() -> Vec<Box<dyn Check>> {
 const WARN: [(&str, &[&str]); 1] =
     [("bad-sound", &["sound.clip", "sound.start", "sound.gap", "sound.stop", "sound.click", "sound.length"])];
 
-/// The sound films are judged by a named loudness profile, as in the command demo.
+/// The sound films are judged by a named loudness profile, and the flat ones with a crop and a player, as in the command demo.
 fn cfg(film: &Film) -> Config {
     let loudness = film.sound.as_ref().map(|_| Loudness::named("ebu-r128").unwrap());
-    Config { loudness, ..Default::default() }
+    let mut c = Config { loudness, ..Default::default() };
+    if film.samples.iter().any(|s| s.ops.is_some()) {
+        c.crop.insert("feed".into(), Crop::Ratio(0.8));
+        c.player.insert("caption".into(), [0.0, 0.84, 0.8, 0.1]);
+    }
+    c
 }
 
 const FAULTS: [(&str, &[&str]); 3] = [
@@ -31,6 +36,8 @@ const FAULTS: [(&str, &[&str]); 3] = [
         "bad-2d",
         &[
             "text.safe",
+            "text.crop",
+            "text.player",
             "text.overlap",
             "text.contrast",
             "text.font",
