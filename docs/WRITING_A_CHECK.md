@@ -44,7 +44,7 @@ Then mutate: plant a bug in a scratch copy (drop a term of the speed bound, shif
 
 ## 5. Plant the fault in the demo films
 
-`crates/cli/tests/demo.rs` requires that each existing check finds its planted fault in the bad demo films and finds none in the good ones. A check that only warns until the user states a number stands in its list `WARN`. Change `crates/cli/demo/make.mjs` if your check is right and the film is wrong, run `node make.mjs`, and save the films again to examples/ with `video2proof demo --write examples`.
+`crates/cli/tests/demo.rs` requires that each existing check finds its planted fault in the bad demo films and finds none in the good ones. A check that only warns until the user states a number stands in its list `WARN`. Change `crates/cli/demo/make.mjs` (for the walking person `crates/3d/tests/golden/make.mjs`) if your check is right and the film is wrong, run `node make.mjs`, and save the films again to examples/ with `video2proof demo --write examples`.
 
 ## 6. Write the page
 

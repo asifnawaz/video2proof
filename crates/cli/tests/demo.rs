@@ -15,9 +15,11 @@ fn checks() -> Vec<Box<dyn Check>> {
     film_2d::checks().into_iter().chain(film_3d::checks()).collect()
 }
 
-/// Checks that only warn until the user states a number: in this film they have to warn.
-const WARN: [(&str, &[&str]); 1] =
-    [("bad-sound", &["sound.clip", "sound.start", "sound.gap", "sound.stop", "sound.click", "sound.length"])];
+/// Checks that only warn: in this film they have to.
+const WARN: [(&str, &[&str]); 2] = [
+    ("bad-sound", &["sound.clip", "sound.start", "sound.gap", "sound.stop", "sound.click", "sound.length"]),
+    ("bad-person", &["rig.snap", "human.joint", "human.slide"]),
+];
 
 /// The sound films are judged by a named loudness profile, and the flat ones with a crop and a player, as in the command demo.
 fn cfg(film: &Film) -> Config {
@@ -30,7 +32,8 @@ fn cfg(film: &Film) -> Config {
     c
 }
 
-const FAULTS: [(&str, &[&str]); 3] = [
+const FAULTS: [(&str, &[&str]); 4] = [
+    ("bad-person", &[]),
     ("bad-sound", &["sound.loud", "sound.peak", "sound.cue"]),
     (
         "bad-2d",
@@ -70,7 +73,7 @@ const FAULTS: [(&str, &[&str]); 3] = [
 
 #[test]
 fn good_films_have_no_fault() {
-    for name in ["good-2d", "good-3d", "good-sound"] {
+    for name in ["good-2d", "good-3d", "good-sound", "good-person"] {
         let film = film(name);
         let r = report::run(&film, &cfg(&film), &checks());
         assert!(!r.broken() && r.counts.fail == 0 && r.counts.pass > 0, "{name}\n{}", report::text(&r, false));

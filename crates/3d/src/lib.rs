@@ -5,6 +5,7 @@ use film_core::contract::Check;
 
 pub mod camera;
 pub mod geom;
+pub mod human;
 pub mod raster;
 pub mod rig;
 #[cfg(test)]
@@ -14,7 +15,7 @@ pub mod touch;
 pub mod view;
 
 pub fn checks() -> Vec<Box<dyn Check>> {
-    [camera::checks(), view::checks(), touch::checks(), rig::checks(), surface::checks()]
+    [camera::checks(), view::checks(), touch::checks(), rig::checks(), human::checks(), surface::checks()]
         .into_iter()
         .flatten()
         .collect()

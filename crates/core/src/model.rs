@@ -479,6 +479,73 @@ pub struct Intent {
     pub dark: Vec<Dark>,
     #[serde(skip_serializing_if = "Vec::is_empty")]
     pub cues: Vec<Cue>,
+    #[serde(skip_serializing_if = "Vec::is_empty")]
+    pub humans: Vec<Human>,
+}
+impl Human {
+    /// The joints that were named by hand: the part, and the name.
+    pub fn named(&self) -> Vec<(&'static str, &str)> {
+        let all = [
+            ("hips", &self.hips),
+            ("chest", &self.chest),
+            ("left_upper_arm", &self.left_upper_arm),
+            ("left_lower_arm", &self.left_lower_arm),
+            ("left_hand", &self.left_hand),
+            ("left_upper_leg", &self.left_upper_leg),
+            ("left_lower_leg", &self.left_lower_leg),
+            ("left_foot", &self.left_foot),
+            ("left_toes", &self.left_toes),
+            ("right_upper_arm", &self.right_upper_arm),
+            ("right_lower_arm", &self.right_lower_arm),
+            ("right_hand", &self.right_hand),
+            ("right_upper_leg", &self.right_upper_leg),
+            ("right_lower_leg", &self.right_lower_leg),
+            ("right_foot", &self.right_foot),
+            ("right_toes", &self.right_toes),
+        ];
+        all.into_iter().filter_map(|(part, name)| Some((part, name.as_deref()?))).collect()
+    }
+}
+/// This rig has the body of a person. Its joints are found by their names; one that is not found can be named here.
+#[derive(Debug, Clone, Default, PartialEq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct Human {
+    pub rig: String,
+    /// height of the level ground it stands on; without it the only ground of the film counts
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub floor: Option<f64>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub hips: Option<String>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub chest: Option<String>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub left_upper_arm: Option<String>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub left_lower_arm: Option<String>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub left_hand: Option<String>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub left_upper_leg: Option<String>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub left_lower_leg: Option<String>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub left_foot: Option<String>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub left_toes: Option<String>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub right_upper_arm: Option<String>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub right_lower_arm: Option<String>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub right_hand: Option<String>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub right_upper_leg: Option<String>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub right_lower_leg: Option<String>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub right_foot: Option<String>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub right_toes: Option<String>,
 }
 /// Something is seen at this time, and its sound begins with it.
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]

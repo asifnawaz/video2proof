@@ -34,7 +34,7 @@ const HELP: &str = "{me} checks videos made by code. It reads a film (docs/FORMA
 {me} explain ID	law, limits and their source, proof, blind spots, how to fix
 {me} explain --all	every check in one table; --format json for tools
 {me} record FILE -o OUT.jsonl [--fps N] [--from S] [--to S] [--size WxH] [--camera NAME] [--animation NAME]
-{me} demo [2d|3d|sound]	check a built-in film with known faults; --write DIR saves the films
+{me} demo [2d|3d|sound|person]	check a built-in film with known faults; --write DIR saves the films
 {me} --version | --help
 
 exit code: 0 no FAIL, 1 a FAIL (or UNSURE with --strict), 2 wrong use or a file that cannot be read, 3 an error inside {me}

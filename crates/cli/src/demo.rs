@@ -7,13 +7,15 @@ use film_core::{
 };
 use std::{fs, io::Write, path::Path};
 
-const FILMS: [(&str, &str); 6] = [
+const FILMS: [(&str, &str); 8] = [
     ("good-2d", include_str!("../demo/good-2d.jsonl")),
     ("bad-2d", include_str!("../demo/bad-2d.jsonl")),
     ("good-3d", include_str!("../demo/good-3d.jsonl")),
     ("bad-3d", include_str!("../demo/bad-3d.jsonl")),
     ("good-sound", include_str!("../demo/good-sound.jsonl")),
     ("bad-sound", include_str!("../demo/bad-sound.jsonl")),
+    ("good-person", include_str!("../demo/good-person.jsonl")),
+    ("bad-person", include_str!("../demo/bad-person.jsonl")),
 ];
 
 pub fn run(a: Args) -> Result<u8, String> {
@@ -21,11 +23,12 @@ pub fn run(a: Args) -> Result<u8, String> {
         return save(Path::new(dir));
     }
     let names: &[&str] = match a.words() {
-        [] => &["bad-2d", "bad-3d", "bad-sound"],
+        [] => &["bad-2d", "bad-3d", "bad-sound", "bad-person"],
         [w] if w == "2d" => &["bad-2d"],
         [w] if w == "3d" => &["bad-3d"],
         [w] if w == "sound" => &["bad-sound"],
-        _ => return Err("demo takes 2d, 3d or sound, or nothing for all".into()),
+        [w] if w == "person" => &["bad-person"],
+        _ => return Err("demo takes 2d, 3d, sound or person, or nothing for all".into()),
     };
     let all = registry()?;
     let mut broken = false;

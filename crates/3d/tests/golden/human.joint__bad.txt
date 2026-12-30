@@ -1,0 +1,4 @@
+INFO  human.joint  0.400-0.700 s  line 12
+      the left knee of walker is bent the wrong way by 70 degrees (15 is the most), worst at 0.500 s
+      fix: check the pole of the leg, the sign of the angle, and that the hand or foot is not pulled nearer than the bones allow
+PASS  1 checks: 0 pass, 0 fail, 1 info, 0 unsure, 0 skip; 0 waived

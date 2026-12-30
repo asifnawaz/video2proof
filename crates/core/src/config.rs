@@ -268,10 +268,12 @@ impl Config {
                 (["axis"], true) => c.intent.axes.push(typed(&t)?),
                 (["spin"], true) => c.intent.spins.push(typed(&t)?),
                 (["dark"], true) => c.intent.dark.push(typed(&t)?),
+                (["human"], true) => c.intent.humans.push(typed(&t)?),
                 (["cue"], true) => c.intent.cues.push(typed(&t)?),
                 (["level"], false) => c.intent.level = Some(typed(&t)?),
                 ([name], array) => {
-                    let lists = ["waive", "subject", "contact", "apart", "inside", "axis", "spin", "dark", "cue"];
+                    let lists =
+                        ["waive", "subject", "contact", "apart", "inside", "axis", "spin", "dark", "cue", "human"];
                     let plain = ["safe", "ignore", "crop", "player", "check", "level"];
                     return Err((
                         t.line,

@@ -1,0 +1,4 @@
+INFO  rig.snap  1.000-1.050 s  line 24
+      "RightLowerArm" of walker turns 46 degrees away for one pose and comes back, where 0.0 are usual
+      fix: look for a wrong key, a flip of the solver at a straight joint, or two angles that are the same turn
+PASS  1 checks: 0 pass, 0 fail, 1 info, 0 unsure, 0 skip; 0 waived

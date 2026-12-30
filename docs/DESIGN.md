@@ -349,7 +349,7 @@ pub fn record(path: &std::path::Path, o: &Options) -> Result<Vec<video2proof_cor
 
 ### Tests every FAIL law must have
 
-In the crate of the check, named after the id with dots as underscores: `good_text_safe`, `bad_text_safe`, `prop_text_safe`. The property test makes random films, decides each with a slow independent method (dense sampling or plain enumeration, not the same helper functions), and compares. Films within the stated bound of the limit are left out and their number is printed. A test in the command line crate reads `checks()` and the sources, and fails the build when a law of grade FAIL has no such three tests. Two more tests there run every registered check: `demo.rs` on the six demo films (the good ones must stay clean; the bad ones hold a known fault for 33 checks, and a check that exists must find its own), and `broken.rs` on films with odd numbers in them, where no check may panic.
+In the crate of the check, named after the id with dots as underscores: `good_text_safe`, `bad_text_safe`, `prop_text_safe`. The property test makes random films, decides each with a slow independent method (dense sampling or plain enumeration, not the same helper functions), and compares. Films within the stated bound of the limit are left out and their number is printed. A test in the command line crate reads `checks()` and the sources, and fails the build when a law of grade FAIL has no such three tests. Two more tests there run every registered check: `demo.rs` on the eight demo films (the good ones must stay clean; the bad ones hold a known fault for 33 checks, and a check that exists must find its own), and `broken.rs` on films with odd numbers in them, where no check may panic.
 
 Two further properties apply to every check: scaling the frame and all coordinates by k scales boxes by k and keeps the verdict when limits are shares; shifting all times by d shifts the findings by d.
 
@@ -434,6 +434,9 @@ The recorder writes levels and not samples, on a clock of 5 ms and 100 ms that d
 | `rig.length` | FAIL | Bones of a rig declared `rigid` keep their rest length, up to the scale of the root. | 1 percent (choice) | exact at samples |
 | `rig.side` | FAIL | Every joint of a rig declared `rigid` sits on the side of its parent where the rest pose has it, and is not mirrored. | fact | exact at samples |
 | `rig.limit` | FAIL | A joint stays inside its declared limit. | user; 0.1 degree of slack | twist and swing of the rotation from rest, at samples |
+| `rig.snap` | INFO | No joint turns away for one single pose and comes back. | 15 degrees, and 6 times what is usual within 0.5 s (choices) | the pose is taken out, and the rest must be even to a quarter; no rate is assumed |
+| `human.joint` | INFO | Knees and elbows of a person do not bend too far, nor a knee the wrong way. | 165 degrees, 15 past straight (CDC joint study, plus 10 to 12, a choice) | places of the joints only; the wrong way needs two witnesses, the toes and the pelvis |
+| `human.slide` | INFO | While a person stands or walks, one foot holds. | 0.06 of a leg over 0.15 s (choice) | running, sitting and lying are UNSURE; climbing is not told apart |
 | `depth.fight` | FAIL | Two surfaces that look different do not share one depth step where both are seen (two of one look give UNSURE). | a step is z^2 (far - near) / (near far 2^bits); needs `depth_bits`; seen area at least 16 px^2 (choice); no `depth_offset` | plane distance over the clipped overlap of triangle pairs, at samples |
 | `texture.missing` | FAIL | Every texture of a visible material did load. | fact | record |
 | `light.none` | FAIL | A visible lit material has light. | `hold` 1 s, and any length when the film is never lit (choice); no light with intensity over 0 and nothing emissive in the scene: the surface is black by the rendering equation. A dark start before a light comes on is INFO | at samples, when `lights` is recorded |
@@ -493,7 +496,7 @@ to = 2.6
 reason = "the words merge on purpose"
 ```
 
-The other intent lists are `[[contact]]`, `[[apart]]`, `[[inside]]`, `[[axis]]`, `[[spin]]`, `[[dark]]`, `[[cue]]` and `[level]`. The parser reads this subset: tables, arrays of tables, quoted keys, basic strings, numbers, booleans, one-line arrays, comments. An unknown key or check id is an error with its line, because a misspelt limit must not be ignored.
+The other intent lists are `[[contact]]`, `[[apart]]`, `[[inside]]`, `[[axis]]`, `[[spin]]`, `[[dark]]`, `[[cue]]`, `[[human]]` and `[level]`. The parser reads this subset: tables, arrays of tables, quoted keys, basic strings, numbers, booleans, one-line arrays, comments. An unknown key or check id is an error with its line, because a misspelt limit must not be ignored.
 
 | profile | ratio | text safe rectangle, in shares | from |
 |---|---|---|---|
@@ -527,7 +530,7 @@ video2proof check FILE        a film, or - for stdin; .glb .gltf .mp4 .mov .webm
 video2proof explain ID        law, limits and their source, proof, blind spots, how to fix
 video2proof explain --all     every check in one table; --format json for tools
 video2proof record FILE -o OUT.jsonl [--fps N] [--from S] [--to S] [--size WxH] [--camera NAME] [--animation NAME]
-video2proof demo [2d|3d|sound] check a built-in film with known faults; --write DIR saves the films
+video2proof demo [2d|3d|sound|person] check a built-in film with known faults; --write DIR saves the films
 video2proof --version | --help
 ```
 
@@ -575,16 +578,17 @@ video2proof/
   crates/
     core/src/                     model contract solve math color sound film fast config registry report testkit
     2d/src/                       text legible boxes frame pixels calm held sound, and geom shape sweep ground track rig
-    3d/src/                       camera view touch rig surface, and geom raster scene
+    3d/src/                       camera view touch rig human surface, and geom raster scene
     record/src/                   gltf video picture sound container
     2d/tests, 3d/tests            golden/ID__NAME.jsonl .txt .toml
     cli/src/                      main args explain demo
-    cli/demo/                     good-2d bad-2d good-3d bad-3d good-sound bad-sound (.jsonl), made by make.mjs
+    cli/demo/                     good-2d bad-2d good-3d bad-3d good-sound bad-sound (.jsonl), made by make.mjs;
+                                  good-person bad-person, made by 3d/tests/golden/make.mjs
     cli/tests/                    grades demo broken cli docs regression stop
   regression/                     films of the kinds that people make, good and with a planted fault: scenes2d scenes3d make
                                   (.mjs), films/2d and films/3d, and expected.txt
   recorders/                      js, python, blender
-  examples/                       a canvas script and a canvas page, a three.js scene, a small glTF, the six demo films
+  examples/                       a canvas script and a canvas page, a three.js scene, a small glTF, the eight demo films
   docs/                           DESIGN FORMAT CHECKS INSPIRATION WRITING_A_CHECK, a page for each check in checks/
 ```
 

@@ -1,0 +1,4 @@
+INFO  human.slide  1.250-1.650 s  line 29
+      both feet of walker slide, 0.36 of a leg while it stands or walks (0.06 is the most), worst at 1.600 s
+      fix: hold the foot in the world while it stands, or let the body move at the speed of its steps
+PASS  1 checks: 0 pass, 0 fail, 1 info, 0 unsure, 0 skip; 0 waived

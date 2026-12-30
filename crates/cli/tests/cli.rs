@@ -64,7 +64,7 @@ fn exit_codes() {
         (&["record", "x.glb"], "-o"),
         (&["record", "x.txt", "-o", "y"], "record takes"),
         (&["record", "x.glb", "-o", "y", "--size", "big"], "WxH"),
-        (&["demo", "4d"], "2d, 3d or sound"),
+        (&["demo", "4d"], "2d, 3d, sound or person"),
     ] {
         let r = run(args);
         assert_eq!(r.code, 2, "{args:?}: {}", r.err);
@@ -162,7 +162,7 @@ fn explain_and_demo() {
     assert!(r.code == 0 && r.out.contains("text.safe") && r.out.contains("cam.solid"), "{}", r.out);
     let d = folder("films");
     assert_eq!(run_in(&d, &["demo", "--write", "out"], "").code, 0);
-    assert_eq!(fs::read_dir(d.join("out")).unwrap().count(), 6);
+    assert_eq!(fs::read_dir(d.join("out")).unwrap().count(), 8);
     assert_eq!(run_in(&d, &["check", "out/good-3d.jsonl"], "").code, 0);
     // how loud a film should be is asked for on the command line, in the config, or not at all
     let sound = ["check", "out/bad-sound.jsonl", "--only", "sound.loud,sound.peak"];

@@ -209,6 +209,27 @@ impl Film {
                 return Err(format!("contact \"{}\" on \"{}\": one is 2D and the other 3D", c.a, c.on));
             }
         }
+        for h in &i.humans {
+            let Some(rig) = self.rigs.get(&h.rig) else {
+                let known: Vec<&str> = self.rigs.keys().map(|k| k.as_str()).collect();
+                return Err(format!(
+                    "human: no rig \"{}\"{}. Known: {}",
+                    h.rig,
+                    did_you_mean(&h.rig, &known),
+                    known.join(", ")
+                ));
+            };
+            for (part, name) in h.named() {
+                let known: Vec<&str> = rig.joints.iter().map(|j| j.name.as_str()).collect();
+                if !known.contains(&name) {
+                    return Err(format!(
+                        "human \"{}\": {part} is no joint of it: \"{name}\"{}",
+                        h.rig,
+                        did_you_mean(name, &known)
+                    ));
+                }
+            }
+        }
         for (name, list) in [("apart", &i.apart), ("inside", &i.inside)] {
             for p in list {
                 if !(flat(self.target(&p.a)?) && flat(self.target(&p.b)?)) {
@@ -533,6 +554,7 @@ fn join(to: &mut Intent, from: Intent) -> Result<(), String> {
     to.spins.extend(from.spins);
     to.dark.extend(from.dark);
     to.cues.extend(from.cues);
+    to.humans.extend(from.humans);
     Ok(())
 }
 
@@ -980,6 +1002,9 @@ fn check_intent(i: &Intent) -> Result<(), String> {
         least0("cue: early", c.early.unwrap_or(0.0))?;
         least0("cue: late", c.late.unwrap_or(0.0))?;
     }
+    for h in &i.humans {
+        fin("human: floor", &[h.floor.unwrap_or(0.0)])?;
+    }
     Ok(())
 }
 
@@ -1120,6 +1145,27 @@ mod tests {
     }
     fn sample(rest: &str) -> String {
         format!("{H}\n{{\"type\":\"sample\",\"t\":0{rest}}}\n{{\"type\":\"end\",\"samples\":1}}\n")
+    }
+
+    #[test]
+    fn a_human_names_a_rig_and_its_joints() {
+        let one = "[1,0,0,0,0,1,0,0,0,0,1,0,0,0,0,1]";
+        let rig = format!(r#"{{"type":"rig","id":"walker","joints":[{{"name":"Hips","rest":{one}}}]}}"#);
+        let film = |human: &str| body(&format!("{rig}\n{{\"type\":\"intent\",\"humans\":[{human}]}}"));
+        let ok = Film::parse(&film(r#"{"rig":"walker","hips":"Hips","floor":-0.5}"#)).unwrap();
+        assert_eq!((ok.intent.humans[0].floor, ok.intent.humans[0].named()), (Some(-0.5), vec![("hips", "Hips")]));
+        refuse(&film(r#"{"rig":"walkr"}"#), 3, &["no rig \"walkr\"", "Did you mean \"walker\""]);
+        refuse(&film(r#"{"rig":"walker","left_foot":"Hip"}"#), 3, &["left_foot is no joint", "Hips"]);
+        refuse(&film(r#"{"rig":"walker","left_fot":"Hips"}"#), 3, &["left_fot"]);
+        // from the config file it is held to the same
+        let more = |t: &str| {
+            crate::config::Config::parse(t)
+                .map_err(|e| e.1)
+                .and_then(|c| Film::parse(&film(r#"{"rig":"walker"}"#)).unwrap().add_intent(&c.intent))
+        };
+        assert!(more("[[human]]\nrig = \"walker\"\nhips = \"Hips\"\nfloor = 0").is_ok());
+        assert!(more("[[human]]\nrig = \"nobody\"").unwrap_err().contains("nobody"));
+        assert!(crate::config::Config::parse("[human]\nrig = \"walker\"").is_err());
     }
 
     #[test]

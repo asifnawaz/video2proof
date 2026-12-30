@@ -126,6 +126,7 @@ video2proof does not guess what matters in your picture. Say it, and it becomes 
 | `spins` | `of` looks the same after 1/`fold` of a turn and turns at `turns_per_second` |
 | `dark` | from `from` to `to` the scene is meant to have no light |
 | `cues` | something is seen at `at`, and its sound begins with it. `name` is for the report; `early` and `late` replace the limits of the check, in seconds |
+| `humans` | `rig` has the body of a person. Its joints are found by their names, as Mixamo, VRM, Rigify, Unreal, 3ds Max Biped and others give them. One that is not found can be named: `hips`, `chest`, and with `left_` or `right_` before it `upper_arm`, `lower_arm`, `hand`, `upper_leg`, `lower_leg`, `foot`, `toes`. `floor` is the height of the level ground under it; without it the only ground of the film counts, and without that the lowest level of the feet |
 
 The same lists can be written in `video2proof.toml`, so a film from a recorder needs no edit.
 
@@ -202,7 +203,7 @@ The samples are measured by the function `Meter` in `crates/core/src/sound.rs`, 
 
 ## 10. Changes to the format
 
-A film of version 1 stays readable by every 0.x and 1.x release. A new optional field or kind of line may arrive in a minor release; an older video2proof then refuses the film and names it. Version 0.2 added `pixels.tiles`, the line `sound` and `cues` in the intent. A change of meaning raises `format` to 2.
+A film of version 1 stays readable by every 0.x and 1.x release. A new optional field or kind of line may arrive in a minor release; an older video2proof then refuses the film and names it. Version 0.2 added `pixels.tiles`, the line `sound`, and `cues` and `humans` in the intent. A change of meaning raises `format` to 2.
 
 ## Appendix: the normative types
 
@@ -690,6 +691,73 @@ pub struct Intent {
     pub dark: Vec<Dark>,
     #[serde(skip_serializing_if = "Vec::is_empty")]
     pub cues: Vec<Cue>,
+    #[serde(skip_serializing_if = "Vec::is_empty")]
+    pub humans: Vec<Human>,
+}
+impl Human {
+    /// The joints that were named by hand: the part, and the name.
+    pub fn named(&self) -> Vec<(&'static str, &str)> {
+        let all = [
+            ("hips", &self.hips),
+            ("chest", &self.chest),
+            ("left_upper_arm", &self.left_upper_arm),
+            ("left_lower_arm", &self.left_lower_arm),
+            ("left_hand", &self.left_hand),
+            ("left_upper_leg", &self.left_upper_leg),
+            ("left_lower_leg", &self.left_lower_leg),
+            ("left_foot", &self.left_foot),
+            ("left_toes", &self.left_toes),
+            ("right_upper_arm", &self.right_upper_arm),
+            ("right_lower_arm", &self.right_lower_arm),
+            ("right_hand", &self.right_hand),
+            ("right_upper_leg", &self.right_upper_leg),
+            ("right_lower_leg", &self.right_lower_leg),
+            ("right_foot", &self.right_foot),
+            ("right_toes", &self.right_toes),
+        ];
+        all.into_iter().filter_map(|(part, name)| Some((part, name.as_deref()?))).collect()
+    }
+}
+/// This rig has the body of a person. Its joints are found by their names; one that is not found can be named here.
+#[derive(Debug, Clone, Default, PartialEq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct Human {
+    pub rig: String,
+    /// height of the level ground it stands on; without it the only ground of the film counts
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub floor: Option<f64>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub hips: Option<String>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub chest: Option<String>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub left_upper_arm: Option<String>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub left_lower_arm: Option<String>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub left_hand: Option<String>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub left_upper_leg: Option<String>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub left_lower_leg: Option<String>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub left_foot: Option<String>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub left_toes: Option<String>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub right_upper_arm: Option<String>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub right_lower_arm: Option<String>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub right_hand: Option<String>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub right_upper_leg: Option<String>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub right_lower_leg: Option<String>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub right_foot: Option<String>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub right_toes: Option<String>,
 }
 /// Something is seen at this time, and its sound begins with it.
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
