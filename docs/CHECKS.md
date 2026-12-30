@@ -1,6 +1,6 @@
 # Checks
 
-There are 46 checks in this version: 34 can report FAIL and 12 report INFO. Each has a page with its limits and their sources, why a finding is right, what it does not see, its tests and a real run. The table and the pages are written from what the program itself says (`video2proof explain --all`), and a test fails when they differ.
+There are 55 checks in this version: 43 can report FAIL and 12 report INFO. Each has a page with its limits and their sources, why a finding is right, what it does not see, its tests and a real run. The table and the pages are written from what the program itself says (`video2proof explain --all`), and a test fails when they differ.
 
 <!-- table -->
 | check | grade | law |
@@ -36,6 +36,15 @@ There are 46 checks in this version: 34 can report FAIL and 12 report INFO. Each
 | [`rig.limit`](checks/rig.limit.md) | FAIL | A joint stays inside its declared limit. |
 | [`rig.side`](checks/rig.side.md) | FAIL | Every joint of a rig declared rigid sits on the side of its parent where the rest pose has it, and is not mirrored. |
 | [`solid.overlap`](checks/solid.overlap.md) | FAIL | Two solids do not enter each other. |
+| [`sound.click`](checks/sound.click.md) | FAIL | There is no step of 5 ms, but for a cut of the picture, in which one sample stands out of the line between its neighbours by more than the level of the film's own sound, and by over dB more than any sample does from 10 to 40 ms before and after it. |
+| [`sound.clip`](checks/sound.clip.md) | FAIL | No channel holds samples samples or more on end that are all at or over the largest value of a 16-bit sample. |
+| [`sound.cue`](checks/sound.cue.md) | FAIL | At each declared cue a sound begins no more than early seconds before and no more than late seconds after the picture. |
+| [`sound.gap`](checks/sound.gap.md) | FAIL | After the sound has begun there is no stretch of gap seconds or more in which every step of 5 ms is more than under dB below the level of the film's own sound. |
+| [`sound.length`](checks/sound.length.md) | FAIL | The sound track ends no more than apart seconds before or after the last picture. |
+| [`sound.loud`](checks/sound.loud.md) | FAIL | The loudness of the whole sound, measured as in ITU-R BS.1770-4, lies between the limits of the loudness profile that was named, or no more than within LU from the target that was stated. |
+| [`sound.peak`](checks/sound.peak.md) | FAIL | The true peak of the sound, measured with the samples and three points between each two of them, is nowhere over peak dBTP. |
+| [`sound.start`](checks/sound.start.md) | FAIL | Within late seconds of the first picture there is a step of 5 ms that is no more than under dB below the level of the film's own sound. |
+| [`sound.stop`](checks/sound.stop.md) | FAIL | There is no time, but for the end of the track and a cut of the picture, at which the level falls by fall dB within 20 ms and stays 20 dB down for away seconds, when the sound had been going on evenly for even seconds or its background goes with it. |
 | [`spin.alias`](checks/spin.alias.md) | FAIL | A declared spin moves by less than half a repeat from one frame to the next, so it does not look still, slow or backwards. |
 | [`text.contrast`](checks/text.contrast.md) | FAIL | Settled text that is meant to be read now has no tenth of its ink box on which its WCAG contrast ratio against what lies under it is under 3. |
 | [`text.font`](checks/text.font.md) | FAIL | The first font family named by a text is there, as far as the recording can tell. |
@@ -56,7 +65,7 @@ There are 46 checks in this version: 34 can report FAIL and 12 report INFO. Each
 ## Grades
 
 - **FAIL** can be reported only when the check has a stated law, a unit test on a known-good and a known-bad film, and a property test against a slow second method. The runner lowers any finding above the grade of its law, and a test in the command line crate fails the build when a FAIL law lacks its three tests (`good_`, `bad_`, `prop_`).
-- **INFO** is a fact worth a look, with no claim that it is wrong. `frame.seam`, `text.last`, `text.size` and `text.time` give INFO with their default limit, and FAIL only with a limit that you set yourself.
+- **INFO** is a fact worth a look, with no claim that it is wrong. `frame.seam`, `text.last`, `text.size`, `text.time` and seven checks of sound (`sound.peak`, `sound.clip`, `sound.start`, `sound.gap`, `sound.stop`, `sound.click`, `sound.length`) give INFO with their default limit, and FAIL only with a limit that you set yourself. `sound.loud` has no limit until you name one.
 - **UNSURE**: the recording cannot settle the law, or a would-be FAIL lies within its own error bound. The reason is printed.
 - **SKIP**: the film lacks what the check needs. A check that tested nothing is SKIP, never PASS.
 - **PASS**: the check tested something and found nothing.
@@ -73,5 +82,6 @@ Measured once on a shared machine, release build, all checks unless said otherwi
 | 3D, 36,000 frames, 20 moving solids | 6.8 s | 418 MB |
 | 2D, 1,800 frames, 1,000 particles and 3 texts | 2.5 s | 648 MB |
 | 2D, 1,800 frames, 200 letters, each an operation of its own | 3.5 s | 194 MB |
+| one minute of 1080 x 1920 video at 30 frames a second with two channels of sound | 3.1 s; without its sound 3.0 s, and 0.6 s less of processor time | 258 MB |
 | 2D, 1 frame, 2,000 texts over each other, `text.contrast` alone | 0.4 s | 8 MB |
 | the same, `text.overlap` alone | 0.3 s | 8 MB |

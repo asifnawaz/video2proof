@@ -1,0 +1,4 @@
+INFO  sound.length  1.500-2.500 s  line 2
+      the sound ends 1.00 s before the picture (0.25 s is the most)
+      fix: cut both to one length when the film is written
+PASS  1 checks: 0 pass, 0 fail, 1 info, 0 unsure, 0 skip; 0 waived

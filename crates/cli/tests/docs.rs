@@ -57,13 +57,14 @@ fn the_tables_of_the_format_page_name_every_field_and_no_other() {
     let (page, model) = (read("docs/FORMAT.md"), read("crates/core/src/model.rs"));
     assert_eq!(fields(&page, "\n## 3. Header"), members(&model, "Header"));
     assert_eq!(fields(&page, "\n## 4. 2D"), members(&model, "Op"));
+    assert_eq!(fields(&page, "\n## 9. Sound"), members(&model, "Sound"));
 }
 
 #[test]
 fn the_format_page_is_true() {
     let page = read("docs/FORMAT.md");
     let films: Vec<&str> = page.split("```json\n").skip(1).map(|b| b.split("\n```").next().unwrap()).collect();
-    assert_eq!(films.len(), 4);
+    assert_eq!(films.len(), 5);
     for f in &films {
         for l in f.lines() {
             parse_line(l).unwrap_or_else(|e| panic!("{e}: {l}"));
@@ -107,7 +108,11 @@ fn golden(l: &Law, name: &str) -> Option<String> {
 }
 fn page(l: &Law, src: &[(String, String)]) -> String {
     let flat = |n: &Need| matches!(n, Need::Ops | Need::Pixels);
-    let kind = if l.needs.iter().any(flat) { "2D or pixels" } else { "3D" };
+    let kind = match l.needs {
+        n if n.contains(&Need::Sound) => "sound",
+        n if n.iter().any(flat) => "2D or pixels",
+        _ => "3D",
+    };
     let (code, _) = src.iter().find(|s| s.1.contains(&format!("id: \"{}\"", l.id))).expect("the source of the check");
     let needs: Vec<&str> = l.needs.iter().map(|n| n.words()).collect();
     let mut o = format!(

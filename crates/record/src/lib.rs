@@ -2,6 +2,7 @@
 pub mod container;
 pub mod gltf;
 pub mod picture;
+mod sound;
 pub mod video;
 
 use film_core::model::Line;

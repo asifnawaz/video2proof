@@ -258,6 +258,7 @@ fn has(film: &Film, cfg: &Config, n: Need) -> bool {
         Need::Materials => drawn(&|d| d.material.is_some()),
         Need::Rigs => any(&|s| s.rigs.as_ref().is_some_and(|n| !n.is_empty())),
         Need::Lights => any(&|s| s.lights.is_some()),
+        Need::Sound => film.sound.is_some(),
         Need::Intent => film.intent != Intent::default(),
         Need::Safe => cfg.safe_rect("text", &film.header).is_some(),
     }

@@ -11,7 +11,7 @@
 use crate::{
     container::{container, Container},
     picture::{tiles, Codes, Matrix, Plan, Screen},
-    Options,
+    sound, Options,
 };
 use film_core::model::*;
 use serde_json::Value;
@@ -71,7 +71,7 @@ fn rate(mean: Option<f64>, finest: Option<f64>) -> Option<f64> {
 }
 
 /// The arguments that open the file: one reader, this file only. file: makes a name with a colon or a dash a plain name.
-fn input(kind: Container, path: &Path) -> Vec<OsString> {
+pub(crate) fn input(kind: Container, path: &Path) -> Vec<OsString> {
     let mut a: Vec<OsString> =
         ["-protocol_whitelist", "file", "-format_whitelist", kind.whitelist(), "-f", kind.demuxer()]
             .iter()
@@ -220,7 +220,7 @@ pub fn frame_stats(
 /// A program that ends with this one. A pipe that is closed ends ffmpeg when it writes its next picture, on every system. On
 /// Linux setpriv (of util-linux) also asks the system to end it at once when the thread that started it is gone, however
 /// that came about; setpriv then becomes the program, so there is no third one.
-fn tied(program: &str) -> Command {
+pub(crate) fn tied(program: &str) -> Command {
     static TIES: OnceLock<bool> = OnceLock::new();
     let sign = ["--pdeathsig", "KILL"];
     let ties = || {
@@ -238,14 +238,14 @@ fn tied(program: &str) -> Command {
 /// What setpriv ends with when there is no such program.
 const NOT_FOUND: i32 = 127;
 
-fn left(until: Instant) -> Duration {
+pub(crate) fn left(until: Instant) -> Duration {
     until.saturating_duration_since(Instant::now())
 }
 fn too_long(done: usize) -> String {
     format!("the video takes too long to read: the time was up after {done} pictures. Use --from and --to to take a part, or make a smaller copy of it first")
 }
 /// Runs a program to its end: how it ended, what it said, and its errors.
-fn answer(mut cmd: Command, name: &str, until: Instant) -> R<(ExitStatus, Vec<u8>, Vec<u8>)> {
+pub(crate) fn answer(mut cmd: Command, name: &str, until: Instant) -> R<(ExitStatus, Vec<u8>, Vec<u8>)> {
     cmd.stdin(Stdio::null()).stdout(Stdio::piped()).stderr(Stdio::piped());
     let mut child = Running(cmd.spawn().map_err(|e| run_err(name, &e))?);
     let (give, taken) = mpsc::channel();
@@ -274,10 +274,10 @@ fn answer(mut cmd: Command, name: &str, until: Instant) -> R<(ExitStatus, Vec<u8
 }
 
 /// ffmpeg ends with the reading of its pictures, whatever happens.
-struct Running(Child);
+pub(crate) struct Running(pub(crate) Child);
 impl Running {
     /// Waits for the end, but not for ever.
-    fn end(&mut self, until: Instant, done: usize) -> R<ExitStatus> {
+    pub(crate) fn end(&mut self, until: Instant, done: usize) -> R<ExitStatus> {
         loop {
             if let Some(s) = self.0.try_wait().map_err(|e| format!("ffmpeg: {e}"))? {
                 return Ok(s);
@@ -482,6 +482,8 @@ pub fn record_within(path: &Path, o: &Options, most: Duration) -> R<Vec<Line>> {
     };
     cmd.arg("pipe:1").stdin(Stdio::null()).stdout(Stdio::piped()).stderr(Stdio::piped());
     let mut child = Running(cmd.spawn().map_err(|e| run_err("ffmpeg", &e))?);
+    let mut notes = vec![];
+    let ear = sound::listen(kind, path, o, until, &mut notes);
     let err = child.0.stderr.take().ok_or("no stderr")?;
     let out = child.0.stdout.take().ok_or("no stdout")?;
     let (cols, rows) = grid_for(w, h);
@@ -513,7 +515,7 @@ pub fn record_within(path: &Path, o: &Options, most: Duration) -> R<Vec<Line>> {
             let _ = give.send(Err(e));
         }
     });
-    let mut last_t: Option<f64> = None;
+    let (mut first_t, mut last_t) = (None, None::<f64>);
     loop {
         if left(until).is_zero() {
             return Err(too_long(n));
@@ -544,6 +546,7 @@ pub fn record_within(path: &Path, o: &Options, most: Duration) -> R<Vec<Line>> {
         // the file gives a picture no time of its own: then it comes one frame after the one before
         let t = about.t.unwrap_or_else(|| last_t.map_or(0.0, |t| t + 1.0 / fps));
         last_t = Some(t);
+        first_t = first_t.or(last_t);
         let mut used = match reel.place(t, about.length.unwrap_or(1.0 / fps))? {
             Place::Beyond => Some(picture),
             Place::Same => now.replace(picture),
@@ -577,6 +580,7 @@ pub fn record_within(path: &Path, o: &Options, most: Duration) -> R<Vec<Line>> {
     }
     let frames = reel.finish(measure(last).0);
     let samples = reel.samples;
+    let heard = ear.and_then(|e| e.finish(first_t.unwrap_or(0.0), until, &mut notes));
     let header = Header {
         format: 1,
         size: [w as f64, h as f64],
@@ -594,10 +598,11 @@ pub fn record_within(path: &Path, o: &Options, most: Duration) -> R<Vec<Line>> {
         depth_bits: None,
         recorder: Some(concat!(film_core::name!(), " video").into()),
         source: path.file_name().and_then(|f| f.to_str()).map(str::to_string),
-        ext: None,
+        ext: (!notes.is_empty()).then(|| serde_json::json!({ "recorder_notes": notes })),
     };
     let n = samples.len();
     let mut lines = vec![Line::Header(header)];
+    lines.extend(heard.map(Line::Sound));
     lines.extend(samples);
     lines.push(Line::End(End { samples: n }));
     Ok(lines)

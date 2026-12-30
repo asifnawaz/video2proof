@@ -1,0 +1,4 @@
+INFO  sound.clip  0.200-0.300 s  line 2
+      4 samples on end at or over full scale (3 make a flat top)
+      fix: lower the sound before it is mixed or limited, not after
+PASS  1 checks: 0 pass, 0 fail, 1 info, 0 unsure, 0 skip; 0 waived

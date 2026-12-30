@@ -13,6 +13,8 @@ use std::collections::BTreeMap;
 pub struct Config {
     /// a profile the user named; never guessed
     pub profile: Option<Profile>,
+    /// how loud the film should be, by the name of a published recommendation; never guessed
+    pub loudness: Option<Loudness>,
     /// name to x, y, w, h as shares of the frame; wins over the profile and the header
     pub safe: BTreeMap<String, Rect>,
     /// name to x, y, w, h as shares of the frame: parts of the picture that the checks on tiles leave out
@@ -81,6 +83,70 @@ impl Profile {
     }
 }
 
+/// What a published document says about the loudness of a finished film.
+#[derive(Debug, Clone)]
+pub struct Loudness {
+    pub name: &'static str,
+    /// LUFS
+    pub target: f64,
+    /// the limits in LUFS, where the document gives them
+    pub low: Option<f64>,
+    pub high: Option<f64>,
+    /// dBTP
+    pub peak: f64,
+    pub source: &'static str,
+}
+
+/// Only what a document says that was read. A service that publishes no number for uploaded films has no entry here.
+pub const LOUDNESS: [Loudness; 4] = [
+    Loudness {
+        name: "ebu-r128",
+        target: -23.0,
+        low: Some(-24.0),
+        high: Some(-22.0),
+        peak: -1.0,
+        source: "EBU R 128-2023, items h and m: -23.0 LUFS, 1 LU either way where the target cannot be met in practice, and at most -1 dBTP",
+    },
+    Loudness {
+        name: "aes-td1008",
+        target: -18.0,
+        low: None,
+        high: Some(-16.0),
+        peak: -1.0,
+        source: "AES TD1008 (2021), table 1, assorted content: -18 LUFS and an upper tolerance of 2 LU, no lower one; at most -1 dBTP",
+    },
+    Loudness {
+        name: "apple-podcasts",
+        target: -16.0,
+        low: Some(-17.0),
+        high: Some(-15.0),
+        peak: -1.0,
+        source: "Apple Podcasts for Creators, audio requirements (read in December 2026): around -16 LKFS, 1 dB either way, and at most -1 dB true peak",
+    },
+    Loudness {
+        name: "spotify",
+        target: -14.0,
+        low: None,
+        high: None,
+        peak: -1.0,
+        source: "Spotify for Artists, loudness normalization (read in December 2026): target -14 LUFS, without a tolerance, and below -1 dBTP",
+    },
+];
+
+impl Loudness {
+    pub fn named(name: &str) -> Result<Loudness, String> {
+        LOUDNESS.iter().find(|p| p.name == name).cloned().ok_or_else(|| {
+            let known: Vec<&str> = LOUDNESS.iter().map(|p| p.name).collect();
+            format!(
+                "there is no loudness profile \"{name}\"{}. Known: {}. For another target write [check.\"sound.loud\"] target = ... in {}",
+                did_you_mean(name, &known),
+                known.join(", "),
+                crate::CONFIG_FILE
+            )
+        })
+    }
+}
+
 type Fault = (usize, String);
 
 impl Config {
@@ -98,12 +164,15 @@ impl Config {
                     for (k, (v, n)) in &t.keys {
                         match (k.as_str(), v) {
                             ("profile", Value::String(s)) => c.profile = Some(Profile::named(s).map_err(|m| (*n, m))?),
-                            ("profile", _) => return Err((*n, "profile is a name in quotes".into())),
+                            ("loudness", Value::String(s)) => {
+                                c.loudness = Some(Loudness::named(s).map_err(|m| (*n, m))?)
+                            }
+                            ("profile" | "loudness", _) => return Err((*n, format!("{k} is a name in quotes"))),
                             _ => {
-                                let hint = did_you_mean(k, &["profile"]);
+                                let hint = did_you_mean(k, &["profile", "loudness"]);
                                 return Err((
                                     *n,
-                                    format!("unknown key \"{k}\"{hint}. Before the first table only profile is known"),
+                                    format!("unknown key \"{k}\"{hint}. Before the first table only profile and loudness are known"),
                                 ));
                             }
                         }
@@ -159,9 +228,10 @@ impl Config {
                 (["axis"], true) => c.intent.axes.push(typed(&t)?),
                 (["spin"], true) => c.intent.spins.push(typed(&t)?),
                 (["dark"], true) => c.intent.dark.push(typed(&t)?),
+                (["cue"], true) => c.intent.cues.push(typed(&t)?),
                 (["level"], false) => c.intent.level = Some(typed(&t)?),
                 ([name], array) => {
-                    let lists = ["waive", "subject", "contact", "apart", "inside", "axis", "spin", "dark"];
+                    let lists = ["waive", "subject", "contact", "apart", "inside", "axis", "spin", "dark", "cue"];
                     let plain = ["safe", "ignore", "check", "level"];
                     return Err((
                         t.line,

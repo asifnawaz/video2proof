@@ -1,0 +1,4 @@
+INFO  sound.stop  1.080-1.100 s  line 2
+      the sound falls by over 60 dB in 20 ms and stays away, and it had been going on evenly
+      fix: fade the sound out over 50 ms or more, or let its echo ring on
+PASS  1 checks: 0 pass, 0 fail, 1 info, 0 unsure, 0 skip; 0 waived

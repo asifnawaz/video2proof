@@ -100,6 +100,7 @@ pub enum Need {
     Materials,
     Intent,
     Safe,
+    Sound,
 }
 impl Need {
     /// the end of the sentence "needs ..."
@@ -113,6 +114,7 @@ impl Need {
             Need::Rigs => "a rig",
             Need::Lights => "recorded lights",
             Need::Materials => "a node with a material",
+            Need::Sound => "the sound of a video (sound)",
             Need::Intent => "declared intent, in the film or in video2proof.toml",
             Need::Safe => "a safe rectangle: --profile, [safe] in video2proof.toml, or safe in the header",
         }
@@ -309,7 +311,8 @@ pub fn sarif(r: &Report, checks: &[Box<dyn Check>], path: &str) -> String;
 - `Rng(seed)` with `unit`, `range`, `below`, `point`.
 - `one(check, film, cfg)` runs one check under the rules of the runner and joins the intent of `cfg`.
 - `Make::frames(size, fps, duration, |k, t| sample)` and `Make::sparse(size, fps, duration)` build a film through the reader. `at`, `fill`, `words`, `subject`, `node`, `solid_box`, `placed`, `camera` and `cube` make the parts.
-- `scaled(film, k)` and `shifted(film, frames)` make the films for the two properties of every check.
+- `wave(rate, channels, seconds, |channel, t| value)` makes the sound of a film.
+- `scaled(film, k)`, `shifted(film, frames)` and `rated(film, k)` (k times the frame rate) make the films for the properties of every check: another size, a later time and another frame rate give the same verdict.
 - `golden(dir, checks)` runs every `tests/golden/ID__NAME.jsonl` and compares the report with `ID__NAME.txt`. `ID__NAME.toml` is its config. `VIDEO2PROOF_BLESS=1 cargo test` writes the reports; read the change before you keep it.
 
 ### How to add a check
@@ -342,7 +345,7 @@ pub fn record(path: &std::path::Path, o: &Options) -> Result<Vec<video2proof_cor
 
 ### Tests every FAIL law must have
 
-In the crate of the check, named after the id with dots as underscores: `good_text_safe`, `bad_text_safe`, `prop_text_safe`. The property test makes random films, decides each with a slow independent method (dense sampling or plain enumeration, not the same helper functions), and compares. Films within the stated bound of the limit are left out and their number is printed. A test in the command line crate reads `checks()` and the sources, and fails the build when a law of grade FAIL has no such three tests. Two more tests there run every registered check: `demo.rs` on the four demo films (the good ones must stay clean; the bad ones hold a known fault for 22 checks, and a check that exists must find its own), and `broken.rs` on films with odd numbers in them, where no check may panic.
+In the crate of the check, named after the id with dots as underscores: `good_text_safe`, `bad_text_safe`, `prop_text_safe`. The property test makes random films, decides each with a slow independent method (dense sampling or plain enumeration, not the same helper functions), and compares. Films within the stated bound of the limit are left out and their number is printed. A test in the command line crate reads `checks()` and the sources, and fails the build when a law of grade FAIL has no such three tests. Two more tests there run every registered check: `demo.rs` on the six demo films (the good ones must stay clean; the bad ones hold a known fault for 31 checks, and a check that exists must find its own), and `broken.rs` on films with odd numbers in them, where no check may panic.
 
 Two further properties apply to every check: scaling the frame and all coordinates by k scales boxes by k and keeps the verdict when limits are shares; shifting all times by d shifts the findings by d.
 
@@ -392,6 +395,22 @@ Notes:
 - **Tiles and rest.** `pixel.freeze` takes the mean change of the whole picture, so a small bright thing that moves, or noise, hides a dead picture. The three checks on tiles count tiles instead: 30 over the width, against the picture a quarter of a second earlier. A tile that an `[ignore]` rectangle reaches into is not counted, and the share is still one of the whole picture, so leaving a part out makes no check stricter. A single tile is always let pass: in a wide picture, which has fewer tiles, it would be more than the share.
 - `inexact` operations and unknown blend modes lead to UNSURE wherever they touch the answer.
 
+### Sound (crate `video2proof-2d`)
+
+| id | grade | law, in short | limit and source | measured |
+|---|---|---|---|---|
+| `sound.loud` | FAIL with a target | The film is as loud as it was meant to be. | a named document (`--loudness`) or the user's number; without one SKIP, which tells the number | ITU-R BS.1770-4, within 0.1 LU |
+| `sound.peak` | FAIL if stated | The true peak stays under the ceiling. | 0 dBTP gives INFO; a loudness profile or the user's number FAIL | four points for each sample |
+| `sound.clip` | FAIL if stated | No flat tops at full scale. | 3 samples on end (choice) | count |
+| `sound.start` | FAIL if stated | The sound begins with the film. | 1 s (choice) | steps of 5 ms |
+| `sound.gap` | FAIL if stated | No long silence. | 2 s at 50 dB under the film's own level (choice) | steps of 5 ms |
+| `sound.stop` | FAIL if stated | No sound breaks off. | 30 dB in 20 ms (choice) | steps of 5 ms |
+| `sound.click` | FAIL if stated | No single sample jumps. | 26 dB over the samples around it (choice) | steps of 5 ms |
+| `sound.length` | FAIL if stated | Sound and picture end together. | 0.25 s (choice) | fact of the file |
+| `sound.cue` | FAIL | A declared sound comes with its picture. | 40 ms before, 60 ms after (EBU R37-2007) | steps of 5 ms; UNSURE when another sound covers it |
+
+The recorder writes levels and not samples, on a clock of 5 ms and 100 ms that does not know the frame rate. The film's own level is the mean power of the steps over -70 dBFS that are no more than 10 dB under the mean of those; every limit on a level is counted from it, but for loudness, true peak and clipping, which are about full scale.
+
 ### 3D (crate `video2proof-3d`)
 
 | id | grade | law | limit and where it comes from | decided by |
@@ -430,6 +449,7 @@ Looked for beside the film, then in the folders above it up to the first one tha
 
 ```toml
 profile = "vertical"
+loudness = "ebu-r128"             # what a published document asks for; the user names it, nothing is guessed
 
 [safe]
 text = [0.08, 0.14, 0.84, 0.51]   # x, y, width, height as shares; wins over the profile
@@ -460,7 +480,7 @@ to = 2.6
 reason = "the words merge on purpose"
 ```
 
-The other intent lists are `[[contact]]`, `[[apart]]`, `[[inside]]`, `[[axis]]`, `[[spin]]`, `[[dark]]` and `[level]`. The parser reads this subset: tables, arrays of tables, quoted keys, basic strings, numbers, booleans, one-line arrays, comments. An unknown key or check id is an error with its line, because a misspelt limit must not be ignored.
+The other intent lists are `[[contact]]`, `[[apart]]`, `[[inside]]`, `[[axis]]`, `[[spin]]`, `[[dark]]`, `[[cue]]` and `[level]`. The parser reads this subset: tables, arrays of tables, quoted keys, basic strings, numbers, booleans, one-line arrays, comments. An unknown key or check id is an error with its line, because a misspelt limit must not be ignored.
 
 | profile | ratio | text safe rectangle, in shares | from |
 |---|---|---|---|
@@ -470,11 +490,21 @@ The other intent lists are `[[contact]]`, `[[apart]]`, `[[inside]]`, `[[axis]]`,
 
 These rectangles are our choices, not a standard and not the word of any platform. Platforms change their layout, so give your own rectangle with `[safe]` when you know it. A profile sets the safe rectangle only. If the ratio of the film differs by over 1 percent, video2proof says so and goes on. `[safe]` wins over the profile the user named, and that profile over the header. Without `--profile`, a config, or `safe` in the header, `text.safe` is SKIP: video2proof does not guess where a film will be shown.
 
+| loudness | target | limits | true peak | from |
+|---|---|---|---|---|
+| `ebu-r128` | -23 LUFS | -24 to -22, the widest tolerance that it allows (where the target cannot be met in practice) | -1 dBTP | EBU R 128-2023, items h and m |
+| `aes-td1008` | -18 LUFS | at most -16 | -1 dBTP | AES TD1008 (2021), table 1, assorted content; no lower limit is given |
+| `apple-podcasts` | -16 LUFS | -17 to -15 | -1 dBTP | Apple Podcasts for Creators, audio requirements |
+| `spotify` | -14 LUFS | none given, so only the distance is told | -1 dBTP | Spotify for Artists, loudness normalization |
+
+A profile of loudness holds only what its document says. Services that publish no number for uploaded films have none here; `[check."sound.loud"] target = -16` states any other.
+
 ## 7. Command line
 
 ```text
 video2proof check FILE        a film, or - for stdin; .glb .gltf .mp4 .mov .webm .mkv are recorded first, in memory
   --profile NAME           vertical, square or wide
+  --loudness NAME          ebu-r128, aes-td1008, apple-podcasts or spotify
   --config PATH
   --only ID[,ID]           run these checks only
   --animation NAME         of a glTF: play this one only
@@ -484,7 +514,7 @@ video2proof check FILE        a film, or - for stdin; .glb .gltf .mp4 .mov .webm
 video2proof explain ID        law, limits and their source, proof, blind spots, how to fix
 video2proof explain --all     every check in one table; --format json for tools
 video2proof record FILE -o OUT.jsonl [--fps N] [--from S] [--to S] [--size WxH] [--camera NAME] [--animation NAME]
-video2proof demo [2d|3d]      check a built-in film with known faults; --write DIR saves the films
+video2proof demo [2d|3d|sound] check a built-in film with known faults; --write DIR saves the films
 video2proof --version | --help
 ```
 
@@ -518,7 +548,7 @@ FAIL  text.overlap  1.200-2.400 s  line 14
 | three.js | `recorders/js/three.mjs` | camera, nodes, bounds, meshes up to a budget, materials, textures, lights, skeletons; duck-typed, so it imports nothing and runs in Node without a GPU | shader effects (a material with its own shader is marked `inexact`), post-processing, instancing beyond bounds |
 | glTF, GLB | `video2proof-record`, Rust | animation (step, linear, cubic spline; all together or one by name), cameras, skins, bounds of skinned vertices, punctual lights, embedded or side-by-side buffers | Draco or meshopt geometry (falls back to accessor bounds), morph targets beyond bounds |
 | Blender | `recorders/blender/record.py` | evaluated scene per frame: camera with depth of field, objects, meshes up to a budget, armatures with limits, materials, lights | shader nodes beyond "lit, emissive, textured", volumes |
-| video | `video2proof-record`, runs `ffmpeg` | the pixel grid and the tiles of every decoded picture, at the time the file gives it, native frame rate; read while `ffmpeg` decodes, from its luma and colour planes. A gap is one held picture with its length (`frames`) | anything but the `pixel.*` checks, containers other than MP4, MOV, WebM and Matroska, videos over 24 h, 200,000 pictures or 36 million pixels a picture. Needs `ffmpeg` 5.1 or newer; the error says so |
+| video | `video2proof-record`, runs `ffmpeg` | the pixel grid and the tiles of every decoded picture, at the time the file gives it, native frame rate; read while `ffmpeg` decodes, from its luma and colour planes. A gap is one held picture with its length (`frames`). A second `ffmpeg` decodes the first sound track at its own rate as floating point numbers, and its levels become the line `sound` | anything but the `pixel.*` and `sound.*` checks, containers other than MP4, MOV, WebM and Matroska, videos over 24 h, 200,000 pictures or 36 million pixels a picture. Needs `ffmpeg` 5.1 or newer; the error says so |
 
 All recorders write `frames` sampling at the frame rate of the video. When something cannot be written exactly, they mark it. `source` is a file name without its folder. The recorder reads side files only next to the glTF, never through a path that leaves its folder. `ffmpeg` gets its arguments as a list, never through a shell, with `-nostdin`, and only after video2proof has read the first bytes itself: it names the one container that it saw, allows no other and no address, and follows no reference to another file ([SECURITY.md](../SECURITY.md)).
 
@@ -530,18 +560,18 @@ A page or script made by an agent should expose `seek(t)` that draws the frame a
 video2proof/
   Cargo.toml                      workspace: resolver 2, members crates/*
   crates/
-    core/src/                     model contract solve math color film fast config registry report testkit
-    2d/src/                       text legible boxes frame pixels calm, and geom shape sweep ground track rig
+    core/src/                     model contract solve math color sound film fast config registry report testkit
+    2d/src/                       text legible boxes frame pixels calm sound, and geom shape sweep ground track rig
     3d/src/                       camera view touch rig surface, and geom raster scene
-    record/src/                   gltf video picture container
+    record/src/                   gltf video picture sound container
     2d/tests, 3d/tests            golden/ID__NAME.jsonl .txt .toml
     cli/src/                      main args explain demo
-    cli/demo/                     good-2d bad-2d good-3d bad-3d (.jsonl), made by make.mjs
+    cli/demo/                     good-2d bad-2d good-3d bad-3d good-sound bad-sound (.jsonl), made by make.mjs
     cli/tests/                    grades demo broken cli docs regression stop
   regression/                     films of the kinds that people make, good and with a planted fault: scenes2d scenes3d make
                                   (.mjs), films/2d and films/3d, and expected.txt
   recorders/                      js, python, blender
-  examples/                       a canvas script and a canvas page, a three.js scene, a small glTF, the four demo films
+  examples/                       a canvas script and a canvas page, a three.js scene, a small glTF, the six demo films
   docs/                           DESIGN FORMAT CHECKS INSPIRATION WRITING_A_CHECK, a page for each check in checks/
 ```
 
@@ -551,7 +581,7 @@ The folder of a crate is its name without `video2proof-`; the program is in `cli
 
 | left out | why |
 |---|---|
-| sound, lip sync, captions against speech | a different input; no law ready |
+| lip sync, captions against speech, what is said or played | needs recognition, which guesses |
 | a score for beauty or quality | taste. Weights learned on one body of work say little about another |
 | "too plain", "too little detail", flat areas, colour seams found from pixels | in our trials 6 to 10 of 20 such findings were right. Not good enough. `frame.seam` reads one kind of seam from the operations: a level line between two backdrops |
 | finding people, faces, hands, or the main subject by itself | a guess. Subjects are declared |

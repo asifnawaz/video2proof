@@ -1,0 +1,4 @@
+FAIL  sound.peak  0.600-0.700 s  line 2
+      the wave reaches 0.8 dBTP (-1 is the most); one tenth of a second is over it
+      fix: lower the ceiling of the limiter, or turn the mix down by the difference
+FAIL  1 checks: 0 pass, 1 fail, 0 info, 0 unsure, 0 skip; 0 waived

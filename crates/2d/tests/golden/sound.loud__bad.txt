@@ -1,0 +1,4 @@
+FAIL  sound.loud  0.000-2.000 s  line 2
+      the film is at -20.9 LUFS, under the limit of -17 that goes with the stated -16 LUFS
+      fix: turn the whole mix up or down by the difference, then look at sound.peak again
+FAIL  1 checks: 0 pass, 1 fail, 0 info, 0 unsure, 0 skip; 0 waived

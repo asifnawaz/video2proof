@@ -13,7 +13,7 @@ fn odd_numbers_break_no_check() {
     let mut cfg = Config::default();
     cfg.safe.insert("text".into(), [0.1, 0.1, 0.8, 0.8]);
     let (mut r, mut taken, mut refused) = (Rng(77), 0, 0);
-    for name in ["good-2d", "bad-2d", "good-3d", "bad-3d"] {
+    for name in ["good-2d", "bad-2d", "good-3d", "bad-3d", "good-sound", "bad-sound"] {
         let text = std::fs::read_to_string(format!("{}/demo/{name}.jsonl", env!("CARGO_MANIFEST_DIR"))).unwrap();
         // the start and end of every number
         let b = text.as_bytes();

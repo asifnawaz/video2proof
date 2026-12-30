@@ -5,7 +5,7 @@ mod explain;
 
 use args::{Args, Format};
 use film_core::{
-    config::{Config, Profile},
+    config::{Config, Loudness, Profile},
     film::{write_lines, Film},
     model::Line,
     registry::{did_you_mean, Registry},
@@ -25,6 +25,7 @@ const HELP: &str = "{me} checks videos made by code. It reads a film (docs/FORMA
 {me} check FILE	a film, or - for stdin; .glb .gltf .mp4 .mov .webm .mkv are recorded first
   --animation NAME	of a .glb or .gltf: play this one only. All play together by default
   --profile NAME	vertical, square or wide: the safe zone for text
+  --loudness NAME	ebu-r128, aes-td1008, apple-podcasts or spotify: how loud it should be
   --config PATH	default: {me}.toml beside the film or above it, up to the folder with .git
   --only ID[,ID]	run these checks only
   --format text|json|sarif	default text
@@ -33,7 +34,7 @@ const HELP: &str = "{me} checks videos made by code. It reads a film (docs/FORMA
 {me} explain ID	law, limits and their source, proof, blind spots, how to fix
 {me} explain --all	every check in one table; --format json for tools
 {me} record FILE -o OUT.jsonl [--fps N] [--from S] [--to S] [--size WxH] [--camera NAME] [--animation NAME]
-{me} demo [2d|3d]	check a built-in film with known faults; --write DIR saves the films
+{me} demo [2d|3d|sound]	check a built-in film with known faults; --write DIR saves the films
 {me} --version | --help
 
 exit code: 0 no FAIL, 1 a FAIL (or UNSURE with --strict), 2 wrong use or a file that cannot be read, 3 an error inside {me}
@@ -79,9 +80,11 @@ fn run(args: Vec<String>) -> Result<u8, Stop> {
         return help();
     }
     match command.as_str() {
-        "check" => {
-            check(Args::read(rest, &["profile", "config", "only", "format", "output", "animation"], &["strict"])?)
-        }
+        "check" => check(Args::read(
+            rest,
+            &["profile", "loudness", "config", "only", "format", "output", "animation"],
+            &["strict"],
+        )?),
         "explain" => explain::run(Args::read(rest, &["format"], &["all"])?),
         "record" => record(Args::read(rest, &["output", "fps", "from", "to", "size", "camera", "animation"], &[])?),
         "demo" => demo::run(Args::read(rest, &["write"], &[])?),
@@ -118,6 +121,9 @@ fn check(a: Args) -> Result<u8, Stop> {
     }
     if let Some(p) = a.get("profile") {
         cfg.profile = Some(Profile::named(p)?);
+    }
+    if let Some(l) = a.get("loudness") {
+        cfg.loudness = Some(Loudness::named(l)?);
     }
     let all = match a.get("only") {
         Some(ids) => all.only(&ids.split(',').map(str::trim).filter(|s| !s.is_empty()).collect::<Vec<_>>())?,

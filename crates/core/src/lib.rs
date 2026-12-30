@@ -22,5 +22,6 @@ pub mod model;
 pub mod registry;
 pub mod report;
 pub mod solve;
+pub mod sound;
 #[doc(hidden)]
 pub mod testkit;

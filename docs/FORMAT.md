@@ -27,10 +27,11 @@ A car drives toward a tree. In this film they never touch, so the `apart` rule h
 | `header` | 1, first | size, fps, duration, sampling, safe zones, fonts, units |
 | `mesh` `material` `node` `rig` `ground` | any | things that do not change |
 | `intent` | any, joined together | what the author promises: subjects, contacts, line of action |
+| `sound` | 0 or 1 | what was measured in the sound of a video (section 9) |
 | `sample` | 1 or more | the state at one time |
 | `end` | 1, last | the number of samples, so a cut-off file is noticed |
 
-Definition and intent lines come before the first sample. An unknown field is an error that names the field, because a misspelt field would otherwise pass in silence. Put your own data in `ext`, which no check reads; most lines have it. (One exception: `recorder_notes` in the header of a film whose `recorder` starts with `video2proof` are repeated in the report. They change no verdict.)
+Definition, intent and sound lines come before the first sample. An unknown field is an error that names the field, because a misspelt field would otherwise pass in silence. Put your own data in `ext`, which no check reads; most lines have it. (One exception: `recorder_notes` in the header of a film whose `recorder` starts with `video2proof` are repeated in the report. They change no verdict.)
 
 ## 3. Header
 
@@ -124,6 +125,7 @@ video2proof does not guess what matters in your picture. Say it, and it becomes 
 | `level` | `max_roll_deg` of the camera |
 | `spins` | `of` looks the same after 1/`fold` of a turn and turns at `turns_per_second` |
 | `dark` | from `from` to `to` the scene is meant to have no light |
+| `cues` | something is seen at `at`, and its sound begins with it. `name` is for the report; `early` and `late` replace the limits of the check, in seconds |
 
 The same lists can be written in `video2proof.toml`, so a film from a recorder needs no edit.
 
@@ -143,7 +145,7 @@ Each refusal gives the line number and says what to change. The exit code is 2.
 10. A line over 256 MiB.
 11. A mesh that sticks out of the `bounds` of its node by more than its `error` (and a rounding of 1e-4 of the size). Checks prove absence from bounds, so bounds must hold.
 12. A number outside its range: an alpha, opacity or share not from 0 to 1, a colour code not from 0 to 255, a box with a size below 0, a `far` not above `near`.
-13. An operation of kind `text` without `text`; a gradient without stops, or with stops out of order; two definitions of one kind with the same id.
+13. A `sound` whose lists do not fit its `duration`, or with a level outside -12000 to 12000; a second `sound`. An operation of kind `text` without `text`; a gradient without stops, or with stops out of order; two definitions of one kind with the same id.
 14. A promise that no check of this version tests, because it would pass in silence: `apart` and `inside` take operations only, `sharp` takes nodes only, `opaque` takes operations only, a `contact` cannot join 2D and 3D, and `level` can be stated once.
 
 With `frames` sampling a film has `duration * fps` frames, rounded up; the last one may be shown for less than a full step. Blank lines and a byte order mark are allowed.
@@ -171,9 +173,36 @@ A picture that stands for a long time is written once. `frames` says for how man
 {"type":"end","samples":2}
 ```
 
-## 9. Changes to the format
+## 9. Sound
 
-A film of version 1 stays readable by every 0.x and 1.x release. A new optional field may arrive in a minor release; an older video2proof then refuses the film and names the field. A change of meaning raises `format` to 2.
+The video recorder also measures the sound of the file and writes it as one line. It holds levels, not samples, and it has a clock of its own that does not follow the frame rate: step k begins k steps after `start`. All levels are whole hundredths of a decibel, and -12000 stands for silence.
+
+| field | meaning | default |
+|---|---|---|
+| `rate`, `channels` | samples a second, and how many channels | required |
+| `start` | the time of the first sample in seconds of the film; below 0 when it comes before the first picture | 0 |
+| `duration` | seconds of sound | required |
+| `level` | every 5 ms: the mean power of all channels in dBFS, without a constant offset | required |
+| `edge` | every 5 ms: how far one sample stood out of the line between its two neighbours, at most, in dB of full scale | required |
+| `loud` | every 100 ms: the power after the two filters of ITU-R BS.1770-4 and with its weights for the channels, in LUFS. Left out when the order of the channels is unknown | none |
+| `peak` | every 100 ms: the true peak in dBTP, from four points for each sample | required |
+| `full` | `[step, samples]`: the longest run of two samples or more at or over full scale that begins in that step of 100 ms | none |
+| `begun`, `goes_on` | true when this is a part of a longer sound (`--from`, `--to`), which had begun before it or goes on after it | false |
+
+`level` and `edge` hold 200 numbers a second, `loud` and `peak` 10; the last step may be cut short. A second and a half would be 300 and 15 numbers. Here is a sound of 20 ms:
+
+```json
+{"type":"header","format":1,"size":[1920,1080],"fps":25,"duration":0.04,"sampling":"frames","source":"clip.mp4"}
+{"type":"sound","rate":48000,"channels":2,"duration":0.02,"level":[-2400,-2310,-2350,-2500],"edge":[-5200,-5100,-5150,-5300],"loud":[-2090],"peak":[-1190]}
+{"type":"sample","t":0,"pixels":{"cols":2,"rows":2,"lum":[0.1,0.1,0.2,0.9],"white":0.01,"black":0}}
+{"type":"end","samples":1}
+```
+
+The samples are measured by the function `Meter` in `crates/core/src/sound.rs`, which any Rust program can feed.
+
+## 10. Changes to the format
+
+A film of version 1 stays readable by every 0.x and 1.x release. A new optional field or kind of line may arrive in a minor release; an older video2proof then refuses the film and names it. Version 0.2 added `pixels.tiles`, the line `sound` and `cues` in the intent. A change of meaning raises `format` to 2.
 
 ## Appendix: the normative types
 
@@ -201,6 +230,7 @@ pub enum Line {
     Rig(Rig),
     Ground(Ground),
     Intent(Intent),
+    Sound(Sound),
     Sample(Sample),
     End(End),
 }
@@ -599,6 +629,45 @@ pub struct End {
     pub samples: usize,
 }
 
+// ---------- sound ----------
+/// What was measured in the sound of a video. It has a clock of its own: step k begins k steps after `start`, whatever the
+/// frame rate is. All levels are hundredths of a decibel, and -12000 is silence.
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct Sound {
+    /// samples a second
+    pub rate: u32,
+    pub channels: u32,
+    /// seconds of the film at which the first sample is heard; below 0 when it comes before the first picture
+    #[serde(default)]
+    pub start: f64,
+    /// seconds
+    pub duration: f64,
+    /// every 5 ms: the mean power of all channels, without a constant offset
+    pub level: Vec<i32>,
+    /// every 5 ms: how far one sample stood out of the line between its two neighbours, at most; a step of full scale is 0
+    pub edge: Vec<i32>,
+    /// every 100 ms: the K-weighted power of BS.1770, in LUFS. Empty when nobody knows where the channels belong
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub loud: Vec<i32>,
+    /// every 100 ms: the largest value of the wave, also between the samples, in dBTP
+    pub peak: Vec<i32>,
+    /// [step of 100 ms, samples]: the longest run of two samples or more at or over full scale that begins there
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub full: Vec<[u32; 2]>,
+    /// true: this is a part of a longer sound, which had begun before it, or goes on after it
+    #[serde(default, skip_serializing_if = "is_false")]
+    pub begun: bool,
+    #[serde(default, skip_serializing_if = "is_false")]
+    pub goes_on: bool,
+}
+impl Sound {
+    /// when the last sample ends, in seconds of the film
+    pub fn end(&self) -> f64 {
+        self.start + self.duration
+    }
+}
+
 // ---------- intent ----------
 #[derive(Debug, Clone, PartialEq, Default, Serialize, Deserialize)]
 #[serde(deny_unknown_fields, default)]
@@ -619,6 +688,21 @@ pub struct Intent {
     pub spins: Vec<Spin>,
     #[serde(skip_serializing_if = "Vec::is_empty")]
     pub dark: Vec<Dark>,
+    #[serde(skip_serializing_if = "Vec::is_empty")]
+    pub cues: Vec<Cue>,
+}
+/// Something is seen at this time, and its sound begins with it.
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct Cue {
+    pub at: f64,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub name: Option<String>,
+    /// seconds that the sound may come before and after the picture, in place of the limits of the check
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub early: Option<f64>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub late: Option<f64>,
 }
 /// A time in which the scene is meant to be without light.
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]

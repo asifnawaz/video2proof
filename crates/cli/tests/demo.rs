@@ -1,6 +1,11 @@
 //! The demo films are golden films for every check at once: the good ones must stay clean, and the bad ones hold a known
 //! fault for each check named here. A check that does not exist yet is passed over and counted.
-use film_core::{config::Config, contract::*, film::Film, report};
+use film_core::{
+    config::{Config, Loudness},
+    contract::*,
+    film::Film,
+    report,
+};
 
 fn film(name: &str) -> Film {
     let p = format!("{}/demo/{name}.jsonl", env!("CARGO_MANIFEST_DIR"));
@@ -10,7 +15,18 @@ fn checks() -> Vec<Box<dyn Check>> {
     film_2d::checks().into_iter().chain(film_3d::checks()).collect()
 }
 
-const FAULTS: [(&str, &[&str]); 2] = [
+/// Checks that only warn until the user states a number: in this film they have to warn.
+const WARN: [(&str, &[&str]); 1] =
+    [("bad-sound", &["sound.clip", "sound.start", "sound.gap", "sound.stop", "sound.click", "sound.length"])];
+
+/// The sound films are judged by a named loudness profile, as in the command demo.
+fn cfg(film: &Film) -> Config {
+    let loudness = film.sound.as_ref().map(|_| Loudness::named("ebu-r128").unwrap());
+    Config { loudness, ..Default::default() }
+}
+
+const FAULTS: [(&str, &[&str]); 3] = [
+    ("bad-sound", &["sound.loud", "sound.peak", "sound.cue"]),
     (
         "bad-2d",
         &[
@@ -47,9 +63,14 @@ const FAULTS: [(&str, &[&str]); 2] = [
 
 #[test]
 fn good_films_have_no_fault() {
-    for name in ["good-2d", "good-3d"] {
-        let r = report::run(&film(name), &Config::default(), &checks());
+    for name in ["good-2d", "good-3d", "good-sound"] {
+        let film = film(name);
+        let r = report::run(&film, &cfg(&film), &checks());
         assert!(!r.broken() && r.counts.fail == 0 && r.counts.pass > 0, "{name}\n{}", report::text(&r, false));
+        let sound = r.checks.iter().filter(|c| c.id.starts_with("sound."));
+        assert!(
+            name != "good-sound" || sound.clone().count() == 9 && sound.clone().all(|c| c.verdict == Verdict::Pass)
+        );
     }
 }
 
@@ -57,8 +78,13 @@ fn good_films_have_no_fault() {
 fn bad_films_have_every_fault() {
     let mut waiting = Vec::new();
     for (name, ids) in FAULTS {
-        let r = report::run(&film(name), &Config::default(), &checks());
+        let film = film(name);
+        let r = report::run(&film, &cfg(&film), &checks());
         assert!(!r.broken());
+        for id in WARN.iter().filter(|w| w.0 == name).flat_map(|w| w.1) {
+            let c = r.checks.iter().find(|c| c.id == *id).unwrap();
+            assert_eq!(c.verdict, Verdict::Info, "{id}\n{}", report::text(&r, false));
+        }
         for id in ids {
             match r.checks.iter().find(|c| c.id == *id) {
                 Some(c) if c.verdict == Verdict::Fail => {}

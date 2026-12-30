@@ -34,6 +34,7 @@ pub enum Need {
     Materials,
     Intent,
     Safe,
+    Sound,
 }
 impl Need {
     /// the end of the sentence "needs ..."
@@ -47,6 +48,7 @@ impl Need {
             Need::Rigs => "a rig",
             Need::Lights => "recorded lights",
             Need::Materials => "a node with a material",
+            Need::Sound => "the sound of a video (sound)",
             Need::Intent => concat!("declared intent, in the film or in ", crate::name!(), ".toml"),
             Need::Safe => {
                 concat!("a safe rectangle: --profile, [safe] in ", crate::name!(), ".toml, or safe in the header")

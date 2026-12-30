@@ -1,6 +1,6 @@
 # Examples
 
-Each one makes a small scene in this repository and writes a film or a file that video2proof reads. The results below are what the recorders and the checks printed when this was written, with all 41 checks (most skip for want of a camera, pixels or intent).
+Each one makes a small scene in this repository and writes a film or a file that video2proof reads. The results below are what the recorders and the checks printed when this was written, with the 41 checks of version 0.1 (most skip for want of a camera, pixels or intent).
 
 | example | run | what video2proof finds |
 |---|---|---|
@@ -8,7 +8,7 @@ Each one makes a small scene in this repository and writes a film or a file that
 | `canvas2d/page.html` | `python3 -m http.server 8000` in the top folder, then open http://127.0.0.1:8000/examples/canvas2d/page.html and press the button | nothing: a clean page that saves its own film |
 | `three/orbit.mjs` | `VIDEO2PROOF_THREE=path/to/three.module.js node examples/three/orbit.mjs out.jsonl` | FAIL `cam.solid`: the camera is inside the box from 0.833 s to 1.2 s |
 | `gltf/make_glb.mjs` | `node examples/gltf/make_glb.mjs` then `video2proof check examples/gltf/spin.glb` | nothing: a clean animated glTF (4 checks ran and passed, the rest skip) |
-| video | `ffmpeg -f lavfi -i testsrc=s=320x180:r=25:d=2 -pix_fmt yuv420p t.mp4` then `video2proof check t.mp4` | nothing: six `pixel.*` checks ran and passed, the rest skip (`pixel.rest` asks only films of 5 s or more) |
+| video | `ffmpeg -f lavfi -i testsrc=s=320x180:r=25:d=2 -pix_fmt yuv420p t.mp4` then `video2proof check t.mp4` | nothing: six `pixel.*` checks ran and passed, the rest skip (`pixel.rest` asks only films of 5 s or more, and there is no sound) |
 
 The films that `video2proof demo` checks are here too:
 
@@ -38,7 +38,7 @@ FAIL  text.overlap  0.000-3.000 s  line 3
       "Leaves at nine" and "Platform 4" overlap by 41.0 px (90,343 360x41), and 16.0 px is the most for font sizes 96.0 and 64.0
 FAIL  text.safe  0.000-3.000 s  line 3
       "Tickets on board" reaches 408.0 px past the bottom of the safe zone 64,268 952x980 (from the film)
-FAIL  46 checks: 6 pass, 11 fail, 0 info, 0 unsure, 29 skip; 0 waived
+FAIL  55 checks: 6 pass, 11 fail, 0 info, 0 unsure, 38 skip; 0 waived
 ```
 
 ```text
@@ -65,8 +65,30 @@ FAIL  view.hidden  0.000-2.000 s  line 17
       at most 0.0 percent of "node:vase" is seen (limit 60.0)
 FAIL  view.size  0.000-2.000 s  line 17
       "node:coin" is 1.87 percent of the frame tall (limit 20.00), worst at 0.000 s
-FAIL  46 checks: 6 pass, 11 fail, 0 info, 0 unsure, 29 skip; 0 waived
+FAIL  55 checks: 6 pass, 11 fail, 0 info, 0 unsure, 38 skip; 0 waived
 ```
 
+```text
+$ video2proof check examples/bad-sound.jsonl --loudness ebu-r128 | grep -v -e fix: -e ^skip
+FAIL  sound.cue  8.000-8.150 s  line 3
+      the cue "knock" at 8 s: its sound begins 150 ms after it (60 is the most)
+FAIL  sound.loud  0.000-11.000 s  line 3
+      the film is at -15.5 LUFS, over the limit of -22 that goes with the -23 LUFS of ebu-r128
+FAIL  sound.peak  9.500-9.600 s  line 3
+      the wave reaches 1.2 dBTP (-1 is the most); 2 tenths of a second are over it
+INFO  sound.click  9.500-9.505 s  line 3
+      one sample jumps 46 dB farther than any near it (26 is the most)
+INFO  sound.clip  9.500-9.600 s  line 3
+      9 samples on end at or over full scale (3 make a flat top)
+INFO  sound.gap  4.000-6.600 s  line 3
+      silence for 2.6 s, and then it goes on (2 s is the most)
+INFO  sound.length  11.000-12.000 s  line 3
+      the sound ends 1.00 s before the picture (0.25 s is the most)
+INFO  sound.start  0.000-1.400 s  line 3
+      the first sound comes at 1.40 s (1 s is the most)
+INFO  sound.stop  3.980-4.000 s  line 3
+      the sound falls by over 60 dB in 20 ms and stays away, and it had been going on evenly
+FAIL  55 checks: 0 pass, 3 fail, 6 info, 0 unsure, 46 skip; 0 waived
+```
 
 Blender: see `recorders/README.md` and `recorders/blender/test/real_blender_scene.py`.

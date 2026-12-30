@@ -50,7 +50,7 @@ class Film:
             raise ValueError("film: the header needs size [w, h], fps above 0 and duration above 0")
         self.header = {"type": "header", "format": 1, "size": list(size), "fps": fps, "duration": duration, "sampling": sampling}
         self.header.update(header)
-        self.defs, self.intents, self.samples, self.cuts = [], [], [], []
+        self.defs, self.intents, self.heard, self.samples, self.cuts = [], [], [], [], []
 
     def define(self, kind, **line):
         """kind is mesh, material, node, rig or ground; line holds its fields (see FORMAT.md)."""
@@ -61,6 +61,11 @@ class Film:
 
     def intent(self, **line):
         self.intents.append(dict(type="intent", **line))
+        return self
+
+    def sound(self, **line):
+        """What was measured in the sound (FORMAT.md, section 9). A video file brings it by itself."""
+        self.heard = [dict(type="sound", **line)]
         return self
 
     def cut(self, t):
@@ -75,7 +80,7 @@ class Film:
         h = dict(self.header)
         if self.cuts:
             h["cuts"] = sorted(list(h.get("cuts", [])) + self.cuts)
-        return [h] + self.defs + self.intents + self.samples + [{"type": "end", "samples": len(self.samples)}]
+        return [h] + self.defs + self.intents + self.heard + self.samples + [{"type": "end", "samples": len(self.samples)}]
 
     def to_jsonl(self):
         return "".join(json.dumps(_round(l), separators=(",", ":")) + "\n" for l in self.lines())

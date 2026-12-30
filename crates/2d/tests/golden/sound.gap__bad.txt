@@ -1,0 +1,4 @@
+INFO  sound.gap  1.000-3.400 s  line 2
+      silence for 2.4 s, and then it goes on (2 s is the most)
+      fix: lay a quiet bed under the stretch, or shorten it
+PASS  1 checks: 0 pass, 0 fail, 1 info, 0 unsure, 0 skip; 0 waived

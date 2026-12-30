@@ -1,0 +1,4 @@
+INFO  sound.start  0.000-1.600 s  line 2
+      the first sound comes at 1.60 s (1 s is the most)
+      fix: let the sound begin with the first picture, or move it forward
+PASS  1 checks: 0 pass, 0 fail, 1 info, 0 unsure, 0 skip; 0 waived

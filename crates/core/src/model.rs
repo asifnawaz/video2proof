@@ -19,6 +19,7 @@ pub enum Line {
     Rig(Rig),
     Ground(Ground),
     Intent(Intent),
+    Sound(Sound),
     Sample(Sample),
     End(End),
 }
@@ -417,6 +418,45 @@ pub struct End {
     pub samples: usize,
 }
 
+// ---------- sound ----------
+/// What was measured in the sound of a video. It has a clock of its own: step k begins k steps after `start`, whatever the
+/// frame rate is. All levels are hundredths of a decibel, and -12000 is silence.
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct Sound {
+    /// samples a second
+    pub rate: u32,
+    pub channels: u32,
+    /// seconds of the film at which the first sample is heard; below 0 when it comes before the first picture
+    #[serde(default)]
+    pub start: f64,
+    /// seconds
+    pub duration: f64,
+    /// every 5 ms: the mean power of all channels, without a constant offset
+    pub level: Vec<i32>,
+    /// every 5 ms: how far one sample stood out of the line between its two neighbours, at most; a step of full scale is 0
+    pub edge: Vec<i32>,
+    /// every 100 ms: the K-weighted power of BS.1770, in LUFS. Empty when nobody knows where the channels belong
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub loud: Vec<i32>,
+    /// every 100 ms: the largest value of the wave, also between the samples, in dBTP
+    pub peak: Vec<i32>,
+    /// [step of 100 ms, samples]: the longest run of two samples or more at or over full scale that begins there
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub full: Vec<[u32; 2]>,
+    /// true: this is a part of a longer sound, which had begun before it, or goes on after it
+    #[serde(default, skip_serializing_if = "is_false")]
+    pub begun: bool,
+    #[serde(default, skip_serializing_if = "is_false")]
+    pub goes_on: bool,
+}
+impl Sound {
+    /// when the last sample ends, in seconds of the film
+    pub fn end(&self) -> f64 {
+        self.start + self.duration
+    }
+}
+
 // ---------- intent ----------
 #[derive(Debug, Clone, PartialEq, Default, Serialize, Deserialize)]
 #[serde(deny_unknown_fields, default)]
@@ -437,6 +477,21 @@ pub struct Intent {
     pub spins: Vec<Spin>,
     #[serde(skip_serializing_if = "Vec::is_empty")]
     pub dark: Vec<Dark>,
+    #[serde(skip_serializing_if = "Vec::is_empty")]
+    pub cues: Vec<Cue>,
+}
+/// Something is seen at this time, and its sound begins with it.
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct Cue {
+    pub at: f64,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub name: Option<String>,
+    /// seconds that the sound may come before and after the picture, in place of the limits of the check
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub early: Option<f64>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub late: Option<f64>,
 }
 /// A time in which the scene is meant to be without light.
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]

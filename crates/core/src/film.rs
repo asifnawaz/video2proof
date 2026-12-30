@@ -4,6 +4,7 @@ use crate::{
     math,
     model::*,
     registry::{closest, did_you_mean},
+    sound,
 };
 use serde::de::DeserializeOwned;
 use serde_json::Value;
@@ -26,6 +27,9 @@ pub struct Film {
     pub nodes: BTreeMap<String, NodeDef>,
     pub rigs: BTreeMap<String, Rig>,
     pub grounds: BTreeMap<String, Ground>,
+    pub sound: Option<Sound>,
+    /// the 1-based line of `sound`; 0 when there is none
+    pub sound_line: usize,
     /// all intent lines and the config's intent, joined
     pub intent: Intent,
     /// every id that an operation carries in some sample
@@ -255,6 +259,7 @@ struct Builder {
     rigs: BTreeMap<String, Rig>,
     grounds: BTreeMap<String, Ground>,
     intents: Vec<(usize, Intent)>,
+    sound: Option<(usize, Sound)>,
     op_ids: BTreeSet<String>,
     samples: Vec<Sample>,
     lines: Vec<usize>,
@@ -284,7 +289,7 @@ impl Builder {
         }
         check_line(&line)?;
         if !self.samples.is_empty() && !matches!(line, Line::Sample(_) | Line::End(_) | Line::Header(_)) {
-            return Err("definitions and intent come before the first sample. Move this line up".into());
+            return Err("definitions, intent and sound come before the first sample. Move this line up".into());
         }
         match line {
             Line::Header(_) if self.header.is_some() => {
@@ -303,6 +308,10 @@ impl Builder {
             Line::Rig(r) => put(&mut self.rigs, "rig", r.id.clone(), r)?,
             Line::Ground(g) => put(&mut self.grounds, "ground", g.id.clone(), g)?,
             Line::Intent(i) => self.intents.push((n, i)),
+            Line::Sound(_) if self.sound.is_some() => {
+                return Err("a second sound line. A film has one".into());
+            }
+            Line::Sound(s) => self.sound = Some((n, s)),
             Line::Sample(s) => {
                 if self.samples.is_empty() {
                     if let Err(e) = self.check_nodes() {
@@ -470,8 +479,11 @@ impl Builder {
                 header.duration, header.fps, frame_count(&header)
             )));
         }
+        let (sound_line, sound) = self.sound.map_or((0, None), |(n, s)| (n, Some(s)));
         let mut film = Film {
             header,
+            sound,
+            sound_line,
             meshes: self.meshes,
             mesh_bounds: self.mesh_bounds,
             materials: self.materials,
@@ -520,6 +532,7 @@ fn join(to: &mut Intent, from: Intent) -> Result<(), String> {
     to.axes.extend(from.axes);
     to.spins.extend(from.spins);
     to.dark.extend(from.dark);
+    to.cues.extend(from.cues);
     Ok(())
 }
 
@@ -704,9 +717,47 @@ pub fn check_line(l: &Line) -> Result<(), String> {
             Ok(())
         }
         Line::Intent(i) => check_intent(i),
+        Line::Sound(s) => check_sound(s).map_err(|m| format!("sound: {m}")),
         Line::Sample(s) => check_sample(s),
         Line::End(_) => Ok(()),
     }
+}
+
+fn check_sound(s: &Sound) -> Result<(), String> {
+    if s.rate == 0 || s.channels == 0 {
+        return Err("rate and channels must be 1 or more".into());
+    }
+    fin("start", &[s.start])?;
+    above0("duration", s.duration)?;
+    let loud = (!s.loud.is_empty()).then_some(("loud", s.loud.len(), sound::COARSE));
+    let lists = [
+        ("level", s.level.len(), sound::FINE),
+        ("edge", s.edge.len(), sound::FINE),
+        ("peak", s.peak.len(), sound::COARSE),
+    ];
+    for (name, n, a_second) in lists.into_iter().chain(loud) {
+        let want = s.duration * a_second as f64;
+        if (n as f64) < want - 1e-3 || n as f64 > want + 1.0 + 1e-3 {
+            return Err(format!(
+                "{name} holds {n} numbers, but {} s with {a_second} steps a second need {}",
+                s.duration,
+                (want - 1e-3).ceil().max(1.0)
+            ));
+        }
+    }
+    for (name, list) in [("level", &s.level), ("edge", &s.edge), ("loud", &s.loud), ("peak", &s.peak)] {
+        if let Some(v) = list.iter().find(|v| v.abs() > -sound::SILENCE) {
+            return Err(format!("{name} holds {v}. Levels are hundredths of a decibel, from -12000 to 12000"));
+        }
+    }
+    if s.full.windows(2).any(|w| w[0][0] >= w[1][0]) || s.full.iter().any(|f| f[0] as usize >= s.peak.len() || f[1] < 2)
+    {
+        return Err(
+            "full is a list of [step of 100 ms, samples], with rising steps inside the sound and 2 samples or more"
+                .into(),
+        );
+    }
+    Ok(())
 }
 
 fn check_sample(s: &Sample) -> Result<(), String> {
@@ -924,11 +975,16 @@ fn check_intent(i: &Intent) -> Result<(), String> {
     for d in &i.dark {
         window("dark: time", d.from, d.to)?;
     }
+    for c in &i.cues {
+        least0("cue: at", c.at)?;
+        least0("cue: early", c.early.unwrap_or(0.0))?;
+        least0("cue: late", c.late.unwrap_or(0.0))?;
+    }
     Ok(())
 }
 
 // ---------- helpful errors ----------
-const TYPES: [&str; 9] = ["header", "mesh", "material", "node", "rig", "ground", "intent", "sample", "end"];
+const TYPES: [&str; 10] = ["header", "mesh", "material", "node", "rig", "ground", "intent", "sound", "sample", "end"];
 
 /// One line of JSON to a typed line. The error names the place and, where it can, the repair.
 pub fn parse_line(s: &str) -> Result<Line, String> {
@@ -1042,6 +1098,22 @@ mod tests {
         for w in words {
             assert!(e.message.contains(w), "\"{}\" lacks \"{w}\"", e.message);
         }
+    }
+    #[test]
+    fn bad_a_sound_that_does_not_fit_its_length_is_refused() {
+        let film = |lists: &str| {
+            format!(
+                "{H}\n{{\"type\":\"sound\",\"rate\":8000,\"channels\":1,\"duration\":0.02,{lists}}}\n{}\n{}",
+                r#"{"type":"sample","t":0}"#, r#"{"type":"end","samples":1}"#
+            )
+        };
+        let (four, three) = ("[-2000,-2000,-2000,-2000]", "[-2000,-2000,-2000]");
+        let good = film(&format!("\"level\":{four},\"edge\":{four},\"peak\":[-900]"));
+        assert!(Film::parse(&good).unwrap().sound.is_some());
+        refuse(&good.replacen(four, three, 1), 2, &["level holds 3 numbers", "need 4"]);
+        refuse(&good.replacen(four, "[-2000,-2000,-2000,-2000,-2000,-2000]", 1), 2, &["level holds 6 numbers"]);
+        refuse(&good.replacen("[-900]", "[]", 1), 2, &["peak holds 0 numbers"]);
+        refuse(&good.replacen("[-900]", "[-90000]", 1), 2, &["hundredths of a decibel"]);
     }
     fn body(lines: &str) -> String {
         format!("{H}\n{lines}\n{{\"type\":\"sample\",\"t\":0}}\n{{\"type\":\"end\",\"samples\":1}}\n")

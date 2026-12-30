@@ -64,7 +64,7 @@ fn exit_codes() {
         (&["record", "x.glb"], "-o"),
         (&["record", "x.txt", "-o", "y"], "record takes"),
         (&["record", "x.glb", "-o", "y", "--size", "big"], "WxH"),
-        (&["demo", "4d"], "2d or 3d"),
+        (&["demo", "4d"], "2d, 3d or sound"),
     ] {
         let r = run(args);
         assert_eq!(r.code, 2, "{args:?}: {}", r.err);
@@ -162,8 +162,14 @@ fn explain_and_demo() {
     assert!(r.code == 0 && r.out.contains("text.safe") && r.out.contains("cam.solid"), "{}", r.out);
     let d = folder("films");
     assert_eq!(run_in(&d, &["demo", "--write", "out"], "").code, 0);
-    assert_eq!(fs::read_dir(d.join("out")).unwrap().count(), 4);
+    assert_eq!(fs::read_dir(d.join("out")).unwrap().count(), 6);
     assert_eq!(run_in(&d, &["check", "out/good-3d.jsonl"], "").code, 0);
+    // how loud a film should be is asked for on the command line, in the config, or not at all
+    let sound = ["check", "out/bad-sound.jsonl", "--only", "sound.loud,sound.peak"];
+    assert_eq!(run_in(&d, &sound, "").code, 0);
+    assert_eq!(run_in(&d, &[&sound[..], &["--loudness", "ebu-r128"]].concat(), "").code, 1);
+    let r = run_in(&d, &[&sound[..], &["--loudness", "ebu-r12"]].concat(), "");
+    assert!(r.code == 2 && r.err.contains("Did you mean \"ebu-r128\"?"), "{}", r.err);
     assert_eq!(run_in(&d, &["demo", "--write", "out"], "").code, 2, "it does not overwrite");
     assert!(run(&["--version"]).out.starts_with("video2proof 0."));
     assert!(run(&["check", "--help"]).out.contains("exit code"));

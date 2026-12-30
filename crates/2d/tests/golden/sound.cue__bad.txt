@@ -1,0 +1,6 @@
+FAIL  sound.cue  2.000-2.170 s  line 3
+      the cue "cup" at 2 s: its sound begins 170 ms after it (60 is the most)
+      fix: move the sound to its picture
+UNSURE  sound.cue
+      the cue "door" at 1 s: no clear beginning of a sound near it. It may swell slowly or lie under a louder one
+FAIL  1 checks: 0 pass, 1 fail, 0 info, 0 unsure, 0 skip; 0 waived

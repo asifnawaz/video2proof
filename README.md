@@ -2,11 +2,11 @@
 
 Give video2proof a video that was made by code, as a recording of what was drawn or as the finished file, and it gives back a list of the faults that it can prove, each with its seconds and its place in the picture.
 
-It works them out from geometry, colour and time, not from opinion. A recording holds the 2D operations or the 3D scene over time; from a video file it reads the frames.
+It works them out from geometry, colour and time, not from opinion. A recording holds the 2D operations or the 3D scene over time; from a video file it reads the frames and the sound.
 
 It does not judge taste. It says "this text leaves the safe zone from 0.000 to 3.000 s" or "the camera passes through the pillar at 0.950 s", and it says UNSURE or SKIP when the recording cannot settle a law.
 
-Status: version 0.2, early. There are 46 checks for 2D, 3D and pixels ([docs/CHECKS.md](docs/CHECKS.md)), and recorders for canvas 2D, three.js, Blender, glTF and video files. See [What does not work](#what-does-not-work) before you rely on it.
+Status: version 0.2, early. There are 55 checks for 2D, 3D, pixels and sound ([docs/CHECKS.md](docs/CHECKS.md)), and recorders for canvas 2D, three.js, Blender, glTF and video files. See [What does not work](#what-does-not-work) before you rely on it.
 
 ## A real result
 
@@ -45,13 +45,13 @@ With all checks, the same two films and the same films with the faults repaired:
 
 ```text
 $ video2proof check examples/bad-2d.jsonl | tail -1
-FAIL  46 checks: 6 pass, 11 fail, 0 info, 0 unsure, 29 skip; 0 waived
+FAIL  55 checks: 6 pass, 11 fail, 0 info, 0 unsure, 38 skip; 0 waived
 $ video2proof check examples/good-2d.jsonl | tail -1
-PASS  46 checks: 17 pass, 0 fail, 0 info, 0 unsure, 29 skip; 0 waived
+PASS  55 checks: 17 pass, 0 fail, 0 info, 0 unsure, 38 skip; 0 waived
 $ video2proof check examples/bad-3d.jsonl | tail -1
-FAIL  46 checks: 6 pass, 11 fail, 0 info, 0 unsure, 29 skip; 0 waived
+FAIL  55 checks: 6 pass, 11 fail, 0 info, 0 unsure, 38 skip; 0 waived
 $ video2proof check examples/good-3d.jsonl | tail -1
-PASS  46 checks: 17 pass, 0 fail, 0 info, 0 unsure, 29 skip; 0 waived
+PASS  55 checks: 17 pass, 0 fail, 0 info, 0 unsure, 38 skip; 0 waived
 ```
 
 A check is skipped when the film lacks what it needs: a 2D film has no camera, so the 3D checks have nothing to test. The report names the reason for each.
@@ -70,7 +70,7 @@ This installs one program, `video2proof`, with only `serde` and `serde_json` as 
 
 ## Your first check in five minutes
 
-1. `video2proof demo` checks a bad 2D film and a bad 3D film that are built in. The faults are there on purpose; `video2proof demo --write DIR` saves the films.
+1. `video2proof demo` checks a bad 2D film, a bad 3D film and a bad sound that are built in. The faults are there on purpose; `video2proof demo --write DIR` saves the films.
 2. The same films are in [examples/](examples/) as plain text. Look at one with `head -c 600 examples/bad-2d.jsonl`, and check it with `video2proof check examples/bad-2d.jsonl`.
 3. Ask what a check means:
 
@@ -102,7 +102,7 @@ min_ratio = 3
 | three.js | give the scene and the camera to `recorders/js/three.mjs` |
 | Blender | `blender -b scene.blend -P recorders/blender/record.py -- film.jsonl` |
 | anything that saves glTF or GLB | `video2proof check scene.glb` (all its animations play together; `--animation NAME` picks one) |
-| anything that saves a video file | `video2proof check clip.mp4` (only the `pixel.*` checks can run) |
+| anything that saves a video file | `video2proof check clip.mp4` (the `pixel.*` and `sound.*` checks can run) |
 | something else | write the film: `recorders/js/film.mjs` or `recorders/python/film.py` help, [docs/FORMAT.md](docs/FORMAT.md) is the format, and the smallest film is five lines |
 
 A page in a browser has no folder to write to. Let it make the text of the film with `rec.film().toJSONL()`, and then either offer it as a download or fetch it from the script that drives the browser (`page.evaluate` in Playwright or Puppeteer). [examples/canvas2d/page.html](examples/canvas2d/page.html) does both; its first lines say how to open it. Import the recorder before any code that makes a `Path2D`: the shape of an earlier one cannot be known.
@@ -113,6 +113,7 @@ A page in a browser has no folder to write to. Let it make the text of the film 
 
 ```toml
 profile = "vertical"          # the safe zone for text; or square, wide, or [safe] text = [x, y, w, h] in shares
+loudness = "ebu-r128"         # how loud; or aes-td1008, apple-podcasts, spotify, or [check."sound.loud"] target = -16
 
 [[subject]]
 of = "op:bus"
@@ -123,6 +124,10 @@ a = "op:crate"
 on = "op:road"
 from = 0
 to = 3
+
+[[cue]]                       # something is seen at 2.4 s, and its sound begins with it
+at = 2.4
+name = "door"
 ```
 
 ## How an agent uses it in a loop
@@ -154,7 +159,7 @@ $ video2proof check examples/bad-2d.jsonl --format json | node docs/examples/fix
 changed the film for: box.apart, box.contact, box.frame, box.hidden, box.inside, box.opaque, box.size, text.contrast, text.font, text.overlap, text.safe
 $ video2proof check /tmp/video2proof-fixed.jsonl > /tmp/video2proof-fixed.txt; echo "exit $?"; tail -1 /tmp/video2proof-fixed.txt
 exit 0
-PASS  46 checks: 17 pass, 0 fail, 0 info, 0 unsure, 29 skip; 0 waived
+PASS  55 checks: 17 pass, 0 fail, 0 info, 0 unsure, 38 skip; 0 waived
 ```
 
 ## A 3D example
@@ -173,14 +178,15 @@ The camera moves 0.15 m between those two samples. Its straight path crosses the
 
 ## What is checked
 
-[docs/CHECKS.md](docs/CHECKS.md) lists all 46 checks, with one page for each: its law, its limits and where they come from, why a finding is right, what it cannot see, and a real run. A check can say FAIL only if it has a stated law, a test on a known-good and a known-bad film, and a property test against a slow second method. Otherwise it is at most INFO. A check that tested nothing says SKIP, never PASS.
+[docs/CHECKS.md](docs/CHECKS.md) lists all 55 checks, with one page for each: its law, its limits and where they come from, why a finding is right, what it cannot see, and a real run. A check can say FAIL only if it has a stated law, a test on a known-good and a known-bad film, and a property test against a slow second method. Otherwise it is at most INFO. A check that tested nothing says SKIP, never PASS.
 
 ## What does not work
 
 Plainly, as of this version:
 
 - **It sees only what the recorder wrote.** In 3D: no shader effects, no post-processing, no lines or points. A material with a shader of its own, holes, or no depth write leads to UNSURE where it matters.
-- **A plain video file gets only seven checks** (flashes, freeze, black, burnt highlights, and how much of the picture moves: still, dull, never at rest). video2proof does not read text or shapes back out of pixels.
+- **A plain video file gets only the checks of pixels and sound**: seven of the picture (flashes, freeze, black, burnt highlights, and how much of it moves: still, dull, never at rest) and, when it has a sound track, seven of the sound (true peak, clipping, a late start, long silence, a sound that breaks off, a click, and a sound and picture of different length). Loudness needs a target, and a sound that belongs to a picture has to be declared.
+- **Most sound checks only warn.** Nobody can prove from a file that a silence or a hard stop was not wanted, so they give INFO until you state a number. They hear no words, no wrong note and no ugly mix. The page of each check in docs/checks says on what it was tried. video2proof does not read text or shapes back out of pixels.
 - Most checks for subjects, contacts and pairs need intent that you declare. Without it they are SKIP.
 - Text that passes through (a slide-in, credits, a ticker) is not held to the safe zone. A caption word that is drawn again over the wrong place of its own line is not found.
 - A film does not say which text is decoration, a watermark or a button that is off. Text that looks like one of these (`video2proof explain text.contrast` lists them) gets INFO for low contrast, so a real fault of that kind is told as INFO only. The same holds for a text with exactly the colour of its ground before or after the time in which it can be read.

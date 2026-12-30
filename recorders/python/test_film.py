@@ -18,6 +18,11 @@ class FilmTests(unittest.TestCase):
         self.assertEqual(lines[-1]["samples"], 2)
         self.assertEqual(lines[0]["sampling"], "frames")
 
+    def test_good_the_sound_comes_after_the_intent(self):
+        f = Film([64, 36], 10, 0.1).sample(0)
+        f.sound(rate=48000, channels=1, duration=0.005, level=[-2000], edge=[-4000], peak=[-1000]).intent(cues=[{"at": 0}])
+        self.assertEqual([json.loads(l)["type"] for l in f.to_jsonl().splitlines()], ["header", "intent", "sound", "sample", "end"])
+
     def test_bad_not_finite_is_refused_at_the_cause(self):
         f = Film([64, 36], 10, 0.1)
         f.sample(0, ops=[{"kind": "fill", "box": [0, 0, float("nan"), 1]}])

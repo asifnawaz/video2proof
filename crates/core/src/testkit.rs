@@ -7,6 +7,7 @@ use crate::{
     math,
     model::*,
     report::{self, CheckReport},
+    sound,
 };
 use std::{collections::BTreeMap, path::Path};
 
@@ -270,7 +271,20 @@ pub fn random_lines(r: &mut Rng) -> Vec<Line> {
     m.lines()
 }
 
-// ---------- the two properties every check has ----------
+/// The sound of a wave: f gives the value of a channel at a time in seconds.
+pub fn wave(rate: u32, channels: usize, seconds: f64, f: impl Fn(usize, f64) -> f64) -> Sound {
+    let mut m = sound::Meter::new(rate, channels, sound::weights("", channels)).expect("a rate and a channel");
+    let n = (seconds * rate as f64).round() as u64;
+    let mut all = Vec::with_capacity(channels);
+    for k in 0..n {
+        all.clear();
+        all.extend((0..channels).map(|c| f(c, k as f64 / rate as f64) as f32));
+        m.push(&all);
+    }
+    m.finish(0.0).expect("a sound with samples")
+}
+
+// ---------- the properties every check has ----------
 /// The film with the frame and all pixel lengths multiplied by k. Findings must have boxes times k.
 /// Limits in pixels must be scaled by the caller. The 3D scene stays as it is.
 pub fn scaled(film: &Film, k: f64) -> Film {
@@ -326,6 +340,8 @@ pub fn shifted(film: &Film, n: usize) -> Film {
     i.apart.iter_mut().chain(&mut i.inside).for_each(|s| opt(&mut s.from, &mut s.to));
     i.spins.iter_mut().for_each(|s| opt(&mut s.from, &mut s.to));
     i.dark.iter_mut().for_each(|s| opt(&mut s.from, &mut s.to));
+    i.cues.iter_mut().for_each(|c| c.at += d);
+    f.sound.iter_mut().for_each(|s| s.start += d);
     for c in &mut i.contacts {
         c.from += d;
         c.to += d
@@ -334,6 +350,26 @@ pub fn shifted(film: &Film, n: usize) -> Film {
         a.from += d;
         a.to += d;
         a.crosses.iter_mut().for_each(|c| *c += d)
+    }
+    f
+}
+
+/// The film at k times its frame rate: every picture is shown k times as often, each for a k-th of its time. Findings must
+/// keep their times and their verdict. For films with sampling frames.
+pub fn rated(film: &Film, k: usize) -> Film {
+    let mut f = film.clone();
+    f.header.fps *= k as f64;
+    (f.samples, f.lines) = (vec![], vec![]);
+    for (s, line) in film.samples.iter().zip(&film.lines) {
+        let again = |n: usize| {
+            let t = ((s.t * film.header.fps).round() * k as f64 + n as f64) / f.header.fps;
+            let mut s = Sample { t, ..s.clone() };
+            // a picture that is shown again does not differ from the one before
+            s.pixels.iter_mut().filter(|_| n > 0).for_each(|p| p.diff = Some(0.0));
+            s
+        };
+        f.samples.extend((0..k).map(again));
+        f.lines.extend((0..k).map(|_| *line));
     }
     f
 }

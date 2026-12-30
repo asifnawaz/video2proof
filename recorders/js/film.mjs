@@ -58,6 +58,7 @@ export class Film {
     this.header = { type: 'header', format: 1, sampling: 'frames', ...header };
     this.defs = [];
     this.intents = [];
+    this.heard = [];
     this.samples = [];
     this.cuts = [];
   }
@@ -71,6 +72,11 @@ export class Film {
     this.intents.push({ type: 'intent', ...line });
     return this;
   }
+  /** What was measured in the sound (docs/FORMAT.md, section 9). A video file brings it by itself: `video2proof record clip.mp4`. */
+  sound(line) {
+    this.heard = [{ type: 'sound', ...line }];
+    return this;
+  }
   cut(t) {
     this.cuts.push(t);
     return this;
@@ -79,11 +85,11 @@ export class Film {
     this.samples.push({ type: 'sample', t, ...state });
     return this;
   }
-  /** All lines, in the order the reader needs: header, definitions, intent, samples, end. */
+  /** All lines, in the order the reader needs: header, definitions, intent, sound, samples, end. */
   lines() {
     const h = { ...this.header };
     if (this.cuts.length) h.cuts = [...(h.cuts || []), ...this.cuts].sort((a, b) => a - b);
-    return [h, ...this.defs, ...this.intents, ...this.samples, { type: 'end', samples: this.samples.length }];
+    return [h, ...this.defs, ...this.intents, ...this.heard, ...this.samples, { type: 'end', samples: this.samples.length }];
   }
   toJSONL() {
     return this.lines().map((l) => JSON.stringify(round(l))).join('\n') + '\n';

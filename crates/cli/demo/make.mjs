@@ -1,4 +1,4 @@
-// Makes the four demo films: node make.mjs (writes beside this file).
+// Makes the six demo films: node make.mjs (writes beside this file).
 import { writeFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -85,6 +85,27 @@ function deep(bad) {
   return lines;
 }
 
+// ---------- sound: a tune, a knock and a rest ----------
+function heard(bad) {
+  const duration = 12, long = bad ? 11 : 12, fine = 200, coarse = 10, up = bad ? 8 : 0;
+  // the level of the tune in decibels: it swells a little, and is low before the knock at 8 s
+  const level = (t) => {
+    if (bad && (t < 1.4 || (t >= 4 && t < 6.6))) return -120;
+    const knock = bad ? 8.15 : 8;
+    if (t >= 7.5 && t < knock) return -44 + up;
+    if (t >= knock && t < knock + 0.3) return -22 - 30 * (t - knock) + up;
+    return -26 + 1.5 * Math.sin(2.5 * t) + up;
+  };
+  const list = (rate, f) => Array.from({ length: long * rate }, (_, k) => Math.round(100 * Math.max(-120, Math.min(120, f((k + 0.5) / rate, k)))));
+  const sound = { type: 'sound', rate: 48000, channels: 2, duration: long, level: list(fine, level),
+    edge: list(fine, (t, k) => (bad && k === 1900 ? -3 : level(t) - 30)), loud: list(coarse, (t) => level(t) + 3), peak: list(coarse, (t, k) => (bad && k === 95 ? 1.2 : level(t) + 14)) };
+  if (bad) sound.full = [[95, 9]];
+  return [{ type: 'header', format: 1, size: [1080, 1920], fps: 30, duration, sampling: 'sparse', recorder: 'demo' },
+    { type: 'intent', cues: [{ at: 8, name: 'knock' }] }, sound, { type: 'sample', t: 0 }, { type: 'end', samples: 1 }];
+}
+
+save('good-sound', heard(false));
+save('bad-sound', heard(true));
 save('good-2d', flat(false));
 save('bad-2d', flat(true));
 save('good-3d', deep(false));

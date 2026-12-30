@@ -10,6 +10,8 @@ ffmpeg can read formats that are lists of other files (DASH, HLS, ffconcat, SDP,
 
 A video cannot keep video2proof busy without end. A video longer than 24 hours, with more than 200,000 pictures, or with more than 36 million pixels in a picture is refused with a message that names the limit. A gap between two pictures is held as one picture with its length, so a file with two pictures a day apart is not worked out frame by frame. A video that is not read after an hour is refused too; the clock decides nothing else.
 
+When a video has sound, a second ffmpeg with the same arguments for the file decodes it at the same time, under the same limit of time.
+
 ffmpeg does not outlive video2proof. It is stopped when the reading ends or fails. When video2proof itself is killed, the pipe between them is closed, and ffmpeg ends when it writes its next picture; this holds on Linux, macOS and Windows, but only the Linux case is tested. On Linux `setpriv` (part of util-linux), when it is installed, also makes the system end ffmpeg at once.
 
 The decoders of ffmpeg are still a large piece of code that runs on an untrusted file. Keep ffmpeg up to date, or check a film (`.jsonl`) instead of a video.
