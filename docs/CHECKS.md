@@ -1,6 +1,6 @@
 # Checks
 
-There are 61 checks in this version: 45 can report FAIL and 16 report INFO. Each has a page with its limits and their sources, why a finding is right, what it does not see, its tests and a real run. The table and the pages are written from what the program itself says (`video2proof explain --all`), and a test fails when they differ.
+There are 62 checks in this version: 45 can report FAIL and 17 report INFO. Each has a page with its limits and their sources, why a finding is right, what it does not see, its tests and a real run. The table and the pages are written from what the program itself says (`video2proof explain --all`), and a test fails when they differ.
 
 <!-- table -->
 | check | grade | law |
@@ -39,6 +39,7 @@ There are 61 checks in this version: 45 can report FAIL and 16 report INFO. Each
 | [`rig.limit`](checks/rig.limit.md) | FAIL | A joint stays inside its declared limit. |
 | [`rig.side`](checks/rig.side.md) | FAIL | Every joint of a rig declared rigid sits on the side of its parent where the rest pose has it, and is not mirrored. |
 | [`rig.snap`](checks/rig.snap.md) | INFO | In no single pose does a joint turn, against its parent, over jump degrees away from the way between the pose before and the pose after, when without this one pose the movement is even to a quarter of that, and it is over over times what this joint does in the half second around. |
+| [`rig.through`](checks/rig.through.md) | INFO | The line of an upper arm, a forearm, a thigh or a shin does not lie in a solid box so that it would have to be moved by more than deep times its own length to come out of it. |
 | [`solid.overlap`](checks/solid.overlap.md) | FAIL | Two solids do not enter each other. |
 | [`sound.click`](checks/sound.click.md) | FAIL | There is no step of 5 ms, but for a cut of the picture, in which one sample stands out of the line between its neighbours by more than the level of the film's own sound, and by over dB more than any sample does from 10 to 40 ms before and after it. |
 | [`sound.clip`](checks/sound.clip.md) | FAIL | No channel holds samples samples or more on end that are all at or over the largest value of a 16-bit sample. |
@@ -87,6 +88,7 @@ Measured once on a shared machine, release build, all checks unless said otherwi
 | 2D, 36,000 frames, 30 operations with 8 texts each | 3.8 s | 483 MB |
 | 3D, 36,000 frames, 20 moving solids | 6.8 s | 418 MB |
 | 3D, 1,800 frames, one person with 18 joints | 0.02 s | 16 MB |
+| 3D, 36,000 frames, one person with 18 joints and 20 solids | 3.6 s, of which `rig.through` 2.2 s | 572 MB |
 | 2D, 1,800 frames, 1,000 particles and 3 texts | 2.5 s | 648 MB |
 | 2D, 1,800 frames, 200 letters, each an operation of its own | 3.5 s | 194 MB |
 | one minute of 1080 x 1920 video at 30 frames a second with two channels of sound | 3.1 s; without its sound 3.0 s, and 0.6 s less of processor time | 258 MB |

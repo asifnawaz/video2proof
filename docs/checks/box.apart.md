@@ -27,7 +27,7 @@ Every drawn operation of one id is paired with every drawn operation of the othe
 
 ## What it does not see
 
-A ring that is not convex, or several rings, is not tested, and a ring is tested only at samples of a film of frames, and only to INFO (it has no property test against a second method). An operation is its box cut by its clip, so a thin diagonal shape counts as its whole box unless it has a ring.
+A ring that is not convex, or several rings, is not tested, and a ring is tested only at samples of a film of frames, and only to INFO (it has no property test against a second method). An operation is its box cut by its clip, so a thin diagonal shape counts as its whole box unless it has a ring. Two that nearly touch do not overlap; a tol under 0 asks for a gap, so -10 wants 10 px between them. A text over a thing is not seen when nobody declared the two apart.
 
 ## How to fix a finding
 

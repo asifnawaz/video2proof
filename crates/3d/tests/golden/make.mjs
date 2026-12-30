@@ -54,14 +54,17 @@ function pose(t, fault) {
   }
   return m;
 }
+// a table beside the way; with the fault it reaches 6 cm further than the left arm
+const table = (fault) => ({ type: 'node', id: 'table', bounds: [[fault.through ? 0.12 : 0.3, 0.91, 1], [0.9, 0.95, 1.4]], solid: 'box' });
 function film(path, fault, fps = 20, seconds = 1.8) {
   const n = Math.round(fps * seconds);
   const joints = names.map((name, k) => ({ name, ...(parents[k] === undefined ? {} : { parent: parents[k] }), rest: matrix(0, ...rests[k]) }));
   const lines = [
     { type: 'header', format: 1, size: [1920, 1080], fps, duration: n / fps, sampling: 'frames', recorder: 'demo' },
     { type: 'rig', id: 'walker', joints },
+    ...(fault.table ? [table(fault)] : []),
     { type: 'intent', humans: [{ rig: 'walker', floor: 0 }] },
-    ...Array.from({ length: n }, (_, i) => ({ type: 'sample', t: round(i / fps), rigs: { walker: pose(i / fps, fault) } })),
+    ...Array.from({ length: n }, (_, i) => ({ type: 'sample', t: round(i / fps), ...(fault.table ? { nodes: { table: { world: matrix(0, 0, 0, 0) } } } : {}), rigs: { walker: pose(i / fps, fault) } })),
     { type: 'end', samples: n },
   ];
   writeFileSync(path, lines.map((l) => JSON.stringify(l)).join('\n') + '\n');
@@ -69,6 +72,7 @@ function film(path, fault, fps = 20, seconds = 1.8) {
 film(here + 'rig.snap__bad.jsonl', { snap: 1 });
 film(here + 'human.joint__bad.jsonl', { joint: 0.4 });
 film(here + 'human.slide__bad.jsonl', { slide: 1.2 });
+film(here + 'rig.through__bad.jsonl', { table: true, through: true });
 const demo = here + '../../../cli/demo/';
-film(demo + 'good-person.jsonl', {});
-film(demo + 'bad-person.jsonl', { snap: 1, joint: 0.4, slide: 1.2 });
+film(demo + 'good-person.jsonl', { table: true });
+film(demo + 'bad-person.jsonl', { snap: 1, joint: 0.4, slide: 1.2, table: true, through: true });

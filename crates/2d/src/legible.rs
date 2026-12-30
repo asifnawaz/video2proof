@@ -1102,7 +1102,9 @@ static HIDDEN: Law = Law {
         Param { name: "hold", default: 0.3, unit: "s", source: "shorter moments are part of a move (choice)" },
     ],
     proof: "Every layer is cut into rectangles that it covers and small ones that its outline crosses. Only what a solid layer covers for certain counts.",
-    limits: "INFO only: a cover may be meant (a text sliding in from under a card). Text with rings is not tested.",
+    limits: "INFO only: a cover may be meant (a text sliding in from under a card). Text with rings is not tested. A text that is covered \
+        whole is not seen, since it may wait there on purpose: declare it a subject with min_visible, and box.hidden finds it. \
+        A text drawn over a thing, or close beside it, is not seen here either: declare the two apart, and box.apart measures it.",
     fix: "draw the text last, or move the cover",
 };
 struct Hidden;

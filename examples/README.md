@@ -38,7 +38,7 @@ FAIL  text.overlap  0.000-3.000 s  line 3
       "Leaves at nine" and "Platform 4" overlap by 41.0 px (90,343 360x41), and 16.0 px is the most for font sizes 96.0 and 64.0
 FAIL  text.safe  0.000-3.000 s  line 3
       "Tickets on board" reaches 408.0 px past the bottom of the safe zone 64,268 952x980 (from the film)
-FAIL  61 checks: 6 pass, 11 fail, 0 info, 0 unsure, 44 skip; 0 waived
+FAIL  62 checks: 6 pass, 11 fail, 0 info, 0 unsure, 45 skip; 0 waived
 ```
 
 ```text
@@ -65,7 +65,7 @@ FAIL  view.hidden  0.000-2.000 s  line 17
       at most 0.0 percent of "node:vase" is seen (limit 60.0)
 FAIL  view.size  0.000-2.000 s  line 17
       "node:coin" is 1.87 percent of the frame tall (limit 20.00), worst at 0.000 s
-FAIL  61 checks: 6 pass, 11 fail, 0 info, 0 unsure, 44 skip; 0 waived
+FAIL  62 checks: 6 pass, 11 fail, 0 info, 0 unsure, 45 skip; 0 waived
 ```
 
 ```text
@@ -88,18 +88,20 @@ INFO  sound.start  0.000-1.400 s  line 3
       the first sound comes at 1.40 s (1 s is the most)
 INFO  sound.stop  3.980-4.000 s  line 3
       the sound falls by over 60 dB in 20 ms and stays away, and it had been going on evenly
-FAIL  61 checks: 0 pass, 3 fail, 6 info, 0 unsure, 52 skip; 0 waived
+FAIL  62 checks: 0 pass, 3 fail, 6 info, 0 unsure, 53 skip; 0 waived
 ```
 
 ```text
 $ video2proof check examples/bad-person.jsonl | grep -v -e fix: -e ^skip
-INFO  human.joint  0.400-0.700 s  line 12
+INFO  human.joint  0.400-0.700 s  line 13
       the left knee of walker is bent the wrong way by 70 degrees (15 is the most), worst at 0.500 s
-INFO  human.slide  1.250-1.650 s  line 29
+INFO  human.slide  1.250-1.650 s  line 30
       both feet of walker slide, 0.36 of a leg while it stands or walks (0.06 is the most), worst at 1.600 s
-INFO  rig.snap  1.000-1.050 s  line 24
+INFO  rig.snap  1.000-1.050 s  line 25
       "RightLowerArm" of walker turns 46 degrees away for one pose and comes back, where 0.0 are usual
-PASS  61 checks: 0 pass, 0 fail, 3 info, 0 unsure, 58 skip; 0 waived
+INFO  rig.through  0.850-1.350 s  line 22
+      the left forearm of walker lies in "table": its bone is 0.060 m from coming out, 0.24 of its length (0.1 is the most), worst at 1.250 s
+PASS  62 checks: 0 pass, 0 fail, 4 info, 0 unsure, 58 skip; 0 waived
 ```
 
 Blender: see `recorders/README.md` and `recorders/blender/test/real_blender_scene.py`.

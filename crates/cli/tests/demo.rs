@@ -18,7 +18,7 @@ fn checks() -> Vec<Box<dyn Check>> {
 /// Checks that only warn: in this film they have to.
 const WARN: [(&str, &[&str]); 2] = [
     ("bad-sound", &["sound.clip", "sound.start", "sound.gap", "sound.stop", "sound.click", "sound.length"]),
-    ("bad-person", &["rig.snap", "human.joint", "human.slide"]),
+    ("bad-person", &["rig.snap", "rig.through", "human.joint", "human.slide"]),
 ];
 
 /// The sound films are judged by a named loudness profile, and the flat ones with a crop and a player, as in the command demo.

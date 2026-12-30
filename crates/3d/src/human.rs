@@ -1,4 +1,4 @@
-//! Checks on people: rig.snap for any rig, and human.joint and human.slide for a rig that is declared human.
+//! Checks on people: rig.snap for any rig, rig.through for any rig with arms or legs, and human.joint and human.slide for a rig that is declared human.
 //! Only the places of the joints are read for a person, not the axes of its bones, so any rig will do. Lengths are shares of
 //! the leg, from the hip over the knee to the ankle, and times are in seconds.
 use crate::geom::{report, times, Hit};
@@ -6,12 +6,12 @@ use film_core::{
     contract::*,
     film::Film,
     math::{self, dot, len, quat_axis, quat_inv, quat_mul, scale, sub, unit, Quat},
-    model::{Human, Mat4, Rig, V3},
+    model::{Human, Mat4, Rig, Solid, V3},
 };
 
 /// The checks of this file.
 pub fn checks() -> Vec<Box<dyn Check>> {
-    vec![Box::new(Snap), Box::new(Bend), Box::new(Slide)]
+    vec![Box::new(Snap), Box::new(Bend), Box::new(Slide), Box::new(Through)]
 }
 const DEG: f64 = 180.0 / std::f64::consts::PI;
 
@@ -251,6 +251,8 @@ struct Body {
     arms: [Option<[usize; 3]>; 2],
     legs: [Option<[usize; 3]>; 2],
     toes: [Option<usize>; 2],
+    /// upper arms, forearms, thighs and shins: the name, and the joints at both ends. A rig may have only some of them
+    bones: Vec<(String, usize, usize)>,
     floor: Option<f64>,
     /// what was looked for and not found
     missing: Vec<String>,
@@ -307,7 +309,20 @@ impl Body {
         let chest = by_hand("chest")
             .or_else(|| shared(arms[0].map(|l| l[0]), arms[1].map(|l| l[0])))
             .filter(|c| Some(*c) != hips);
-        Body { hips, chest, arms, legs, toes: [0, 1].map(|s| part(s, "toes")), floor: h.floor, missing }
+        let mut bones = Vec::new();
+        for side in [0, 1] {
+            for (name, a, b) in [
+                ("upper arm", "upper_arm", "lower_arm"),
+                ("forearm", "lower_arm", "hand"),
+                ("thigh", "upper_leg", "lower_leg"),
+                ("shin", "lower_leg", "foot"),
+            ] {
+                if let (Some(a), Some(b)) = (part(side, a), part(side, b)) {
+                    bones.push((format!("{} {name}", SIDES[side]), a, b));
+                }
+            }
+        }
+        Body { hips, chest, arms, legs, toes: [0, 1].map(|s| part(s, "toes")), bones, floor: h.floor, missing }
     }
 }
 const SIDES: [&str; 2] = ["left", "right"];
@@ -649,6 +664,177 @@ impl Check for Slide {
         }
         if out.tested == 0 && out.unsure.is_empty() {
             out.skip("no foot is flat on its lowest level while the person stands or walks");
+        }
+    }
+}
+
+// ---------------------------------------------------------------- rig.through
+static THROUGH: Law = Law {
+    id: "rig.through",
+    title: "No limb passes through a solid",
+    law: "The line of an upper arm, a forearm, a thigh or a shin does not lie in a solid box so that it would have to be moved by more than deep times its own length to come out of it.",
+    grade: Level::Info,
+    needs: &[Need::Rigs, Need::Nodes],
+    params: &[Param {
+        name: "deep",
+        default: 0.1,
+        unit: "of the bone",
+        source: "3 cm in a forearm, 4 in a thigh: a limb is more than that thick on each side of its line, so one that touches is not near it (choice)",
+    }],
+    proof: "A line and a box are apart when they are apart along one of six directions: the three normals of the box, and the \
+        three that are square to the line and to an edge of it. The least overlap along them is the shortest way to pull the \
+        line out. The flesh around the bone is deeper in than the line.",
+    limits: "INFO only: a rig does not say how thick its limbs are, nor what is soft. Only nodes marked solid, and only as \
+        boxes. The limbs are found by the names of the joints, in any rig; hands, feet, the trunk, the head and rigs with \
+        other names are not looked at. A limb that only grazes a thing with its flesh is not seen, and with one sample per frame neither is \
+        one that passes between two frames. A thing that goes along with an end of the bone counts as carried and is left out, and so \
+        is a box that holds three quarters or more of the joints of all arms and legs, there or in half of the time in which it is seen, such as a car or a room. A thing that is \
+        held while both stand still is told like any other.",
+    fix: "move the target of the hand or foot out of the thing, let the solver keep the elbow or knee on its near side, or take the mark solid off a thing that is soft or hollow",
+};
+/// The shortest way to pull the line from a to b out of a box, or None when they are apart.
+fn line_in_box(a: V3, b: V3, world: &Mat4, bounds: &[V3; 2]) -> Option<f64> {
+    let half: [V3; 3] = [0, 1, 2].map(|k| scale(math::column(world, k), (bounds[1][k] - bounds[0][k]) / 2.0));
+    let middle = math::point(world, math::lerp(bounds[0], bounds[1], 0.5));
+    let (a, b) = (sub(a, middle), sub(b, middle));
+    let along = sub(b, a);
+    let [x, y, z] = half;
+    let ways = [math::cross(x, y), math::cross(y, z), math::cross(z, x)];
+    let edges = half.map(|e| math::cross(e, along));
+    let mut least = f64::INFINITY;
+    for n in ways.into_iter().chain(edges).filter_map(unit) {
+        let wide: f64 = half.iter().map(|e| dot(*e, n).abs()).sum();
+        let (p, q) = (dot(a, n), dot(b, n));
+        least = least.min((wide - p.min(q)).min(p.max(q) + wide));
+        if least <= 0.0 {
+            return None;
+        }
+    }
+    least.is_finite().then_some(least)
+}
+struct Through;
+impl Check for Through {
+    fn law(&self) -> &'static Law {
+        &THROUGH
+    }
+    fn run(&self, cx: &Cx, out: &mut Out) {
+        let film = cx.film;
+        let deep = cx.param(&THROUGH, "deep");
+        let solids: Vec<&str> = film.nodes.iter().filter(|n| n.1.solid == Solid::Box).map(|n| n.0.as_str()).collect();
+        let (mut named, mut together) = (false, false);
+        for (id, rig) in &film.rigs {
+            let said = film.intent.humans.iter().find(|h| h.rig == *id).cloned();
+            let bones = Body::of(&said.unwrap_or(Human { rig: id.clone(), ..Default::default() }), rig).bones;
+            named |= !bones.is_empty();
+            let mut joints: Vec<usize> = bones.iter().flat_map(|b| [b.1, b.2]).collect();
+            joints.sort();
+            joints.dedup();
+            for solid in &solids {
+                // where the box is, at the samples that show both
+                let boxes: Vec<Option<(&Mat4, [V3; 2])>> = (0..film.samples.len())
+                    .map(|i| {
+                        let s = film.samples[i].nodes.as_ref()?.get(*solid).filter(|s| s.visible)?;
+                        film.samples[i].rigs.as_ref()?.get(id)?;
+                        Some((&s.world, film.bounds(i, solid)?))
+                    })
+                    .collect();
+                if boxes.iter().all(|b| b.is_none()) {
+                    continue;
+                }
+                together |= !bones.is_empty();
+                let at = |i: usize, k: usize| place(film, i, id, k).expect("this sample has the rig");
+                // a box that holds most of a person is around them, not in the way
+                let mut around: Vec<bool> = (0..boxes.len())
+                    .map(|i| {
+                        let Some((world, b)) = &boxes[i] else { return false };
+                        let Some(back) = math::inverse(world) else { return false };
+                        let inside = |k: &&usize| {
+                            let p = math::point(&back, at(i, **k));
+                            (0..3).all(|c| p[c] >= b[0][c] && p[c] <= b[1][c])
+                        };
+                        4 * joints.iter().filter(inside).count() >= 3 * joints.len()
+                    })
+                    .collect();
+                // also when they lean out of it for a while
+                let held = around.iter().filter(|a| **a).count();
+                if 2 * held >= boxes.iter().filter(|b| b.is_some()).count() {
+                    around.fill(true);
+                }
+                for (name, a, b) in &bones {
+                    if !(0..boxes.len()).any(|i| boxes[i].is_some() && !around[i]) {
+                        continue;
+                    }
+                    out.tested();
+                    let mut hits: Vec<(usize, f64, f64)> = Vec::new();
+                    for i in 0..boxes.len() {
+                        let Some((world, bounds)) = boxes[i].filter(|_| !around[i]) else { continue };
+                        let (p, q) = (at(i, *a), at(i, *b));
+                        let long = len(sub(q, p));
+                        let Some(d) = line_in_box(p, q, world, &bounds).filter(|_| long > 0.0) else { continue };
+                        if d > deep * long {
+                            hits.push((i, d, long));
+                        }
+                    }
+                    // one stretch of time after the other: is the thing carried along?
+                    for run in hits.chunk_by(|x, y| y.0 == x.0 + 1 && !film.cut_after(x.0)) {
+                        let long = run[0].2;
+                        let centre = |i: usize| {
+                            let (w, b) = boxes[i].expect("a hit has a box");
+                            math::point(w, math::lerp(b[0], b[1], 0.5))
+                        };
+                        // an end of the bone as seen from the box, in lengths of the world
+                        let seen = |i: usize, k: usize| {
+                            let v = sub(at(i, k), centre(i));
+                            [0, 1, 2].map(|c| {
+                                unit(math::column(boxes[i].expect("a hit has a box").0, c)).map_or(0.0, |u| dot(u, v))
+                            })
+                        };
+                        // over the hits alone, and over all the time in which the thing is seen
+                        let shown = |i: &usize| boxes[*i].is_some();
+                        let (first, last) = (run[0].0, run[run.len() - 1].0);
+                        let begin = (0..first).rev().take_while(|i| shown(i) && !film.cut_after(*i)).last();
+                        let end = (last + 1..boxes.len()).take_while(|i| shown(i) && !film.cut_after(i - 1)).last();
+                        let carried = |from: usize, to: usize| {
+                            let far = |f: &dyn Fn(usize) -> V3| {
+                                (from..=to).map(|i| len(sub(f(i), f(from)))).fold(0.0, f64::max)
+                            };
+                            far(&centre) > 0.1 * long && [a, b].iter().any(|k| far(&|i| seen(i, **k)) <= 0.05 * long)
+                        };
+                        if carried(first, last) || carried(begin.unwrap_or(first), end.unwrap_or(last)) {
+                            continue;
+                        }
+                        let metres = film.header.metres_per_unit;
+                        let list = run
+                            .iter()
+                            .map(|(i, d, long)| Hit {
+                                i: *i,
+                                measured: d / long,
+                                limit: deep,
+                                unit: "of the bone",
+                                bound: 1e-6,
+                                bbox: None,
+                                message: format!(
+                                    "the {name} of {id} lies in \"{solid}\": its bone is {:.3} m from coming out, {:.2} of its length ({deep} is the most)",
+                                    d * metres,
+                                    d / long
+                                ),
+                            })
+                            .collect();
+                        let from = out.findings.len();
+                        report(film, out, &THROUGH, Level::Info, &format!("joint:{id}/{}", rig.joints[*a].name), list);
+                        for f in &mut out.findings[from..] {
+                            f.seen.push(Seen { id: format!("node:{solid}"), ..f.seen[0].clone() });
+                        }
+                    }
+                }
+            }
+        }
+        if !named {
+            out.skip("no rig has joints with the names of an arm or a leg");
+        } else if !together {
+            out.skip("no solid is seen in a sample with a rig that has arms or legs");
+        } else if out.tested == 0 {
+            out.skip("every solid holds most of the body, as a car or a room does, so none is in its way");
         }
     }
 }

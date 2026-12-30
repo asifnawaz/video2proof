@@ -396,7 +396,7 @@ static APART: Law = Law {
         time, so the fault is a set of linear conditions, solved exactly. Shapes with one convex ring are tested by \
         separating axes at the samples. The only error is rounding.",
     limits: "A ring that is not convex, or several rings, is not tested, and a ring is tested only at samples of a film of \
-        frames, and only to INFO (it has no property test against a second method). An operation is its box cut by its clip, so a thin diagonal shape counts as its whole box unless it has a ring.",
+        frames, and only to INFO (it has no property test against a second method). An operation is its box cut by its clip, so a thin diagonal shape counts as its whole box unless it has a ring. Two that nearly touch do not overlap; a tol under 0 asks for a gap, so -10 wants 10 px between them. A text over a thing is not seen when nobody declared the two apart.",
     fix: "move one of them away, or end one of them before the other arrives",
 };
 struct Apart;
@@ -1222,6 +1222,12 @@ mod tests {
             &still(apart(), |_| vec![red("a", [0.0, 0.0, 100.0, 100.0]), red("b", [60.0, 30.0, 100.0, 100.0])]),
         );
         assert_eq!((r.verdict, r.findings.len(), r.findings[0].measured), (Verdict::Fail, 1, 40.0));
+        // 5 px apart: fine as it is, too near when 10 are asked for, and fine again with 4
+        let near = still(apart(), |_| vec![red("a", [0.0, 0.0, 100.0, 100.0]), red("b", [105.0, 30.0, 100.0, 100.0])]);
+        let ask = |tol: &str| Config::parse(&format!("[check.\"box.apart\"]\ntol = {tol}\n")).unwrap();
+        for (tol, says) in [("0.5", Verdict::Pass), ("-10", Verdict::Fail), ("-4", Verdict::Pass)] {
+            assert_eq!(one(Box::new(Apart), &near, &ask(tol)).verdict, says, "{tol}");
+        }
         // it drives into it: from 0.5 s the overlap passes half a pixel
         let r = go(
             Box::new(Apart),

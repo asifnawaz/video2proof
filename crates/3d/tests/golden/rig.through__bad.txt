@@ -1,0 +1,4 @@
+INFO  rig.through  0.850-1.450 s  line 22
+      the left forearm of walker lies in "table": its bone is 0.060 m from coming out, 0.24 of its length (0.1 is the most), worst at 1.250 s
+      fix: move the target of the hand or foot out of the thing, let the solver keep the elbow or knee on its near side, or take the mark solid off a thing that is soft or hollow
+PASS  1 checks: 0 pass, 0 fail, 1 info, 0 unsure, 0 skip; 0 waived

@@ -607,3 +607,180 @@ fn prop_human_slide() {
     }
     assert!(yes > 25 && no > 25, "{yes} {no}");
 }
+
+// ---------- rig.through ----------
+/// Puts a solid box into a film: where it is and whether it is seen, by the time.
+fn put(film: &mut Film, id: &str, half: V3, f: impl Fn(f64) -> Option<Mat4>) {
+    film.nodes.insert(id.into(), solid_box(id, [scale(half, -1.0), half]));
+    for s in &mut film.samples {
+        let state = NodeState { visible: f(s.t).is_some(), ..placed(f(s.t).unwrap_or(IDENTITY)) };
+        s.nodes.get_or_insert_with(Default::default).insert(id.into(), state);
+    }
+}
+/// The walker goes along +z at 1 m/s; its left arm hangs at x 0.18 from 1.35 over 1.07 to 0.83.
+const BOARD: V3 = [0.1, 0.02, 0.2];
+#[test]
+fn good_rig_through() {
+    let w = Walker::new(20.0);
+    // the ground under the feet, a board beside the arm, and one that the arm touches with its flesh
+    let mut film = w.film(2.0);
+    put(&mut film, "ground", [5.0, 0.1, 5.0], |_| Some(translation([0.0, -0.1, 0.0])));
+    put(&mut film, "beside", BOARD, |t| Some(translation([0.32, 0.95, t])));
+    put(&mut film, "grazed", [0.1, 0.2, 0.2], |_| Some(translation([0.27, 0.95, 1.0])));
+    let r = go(Through, &film);
+    assert_eq!((r.verdict, r.findings.len()), (Verdict::Pass, 0), "{r:?}");
+    // a thing in the hand goes along, and a car is around the whole person
+    let mut film = w.film(2.0);
+    put(&mut film, "bag", [0.1; 3], |t| Some(translation([0.18, 0.83, t + 0.08])));
+    put(&mut film, "car", [0.8, 1.0, 1.5], |t| Some(translation([0.0, 0.9, t])));
+    let r = go(Through, &film);
+    assert_eq!((r.verdict, r.findings.len()), (Verdict::Pass, 0), "{r:?}");
+    // a bag that lay there is taken up at 1 s; after a cut it is held in another way
+    let mut film = w.film(2.0);
+    put(&mut film, "bag", [0.1; 3], |t| Some(translation([0.18, 0.83, if t < 1.0 { 9.0 } else { t + 0.08 }])));
+    assert_eq!(go(Through, &film).findings.len(), 0);
+    let mut film = w.film(2.0);
+    put(&mut film, "bag", [0.1; 3], |t| Some(translation([0.18, 0.83, t + if t < 1.0 { 0.08 } else { 0.0 }])));
+    film.header.cuts = vec![1.0];
+    assert_eq!(go(Through, &film).findings.len(), 0);
+    // the elbow turns in over the bag for one frame: it is carried all the same, as the time before and after shows
+    let mut film = w.film_with(2.0, |mut p| {
+        if (p[0][2] - 1.0).abs() < 0.01 {
+            p[5][0] += 0.15;
+        }
+        p
+    });
+    put(&mut film, "bag", [0.05, 0.1, 0.1], |t| Some(translation([0.24, 0.83, t + 0.08])));
+    assert_eq!(go(Through, &film).findings.len(), 0);
+    // with the car alone nothing was judged
+    let mut film = w.film(2.0);
+    put(&mut film, "car", [0.8, 1.0, 1.5], |t| Some(translation([0.0, 0.9, t])));
+    assert_eq!(go(Through, &film).verdict, Verdict::Skip);
+    // they lean out of the car now and then
+    let mut film = w.film(2.0);
+    put(&mut film, "car", [0.8, 1.0, 1.5], |t| {
+        Some(translation([if (10.0 * t) as i32 % 4 == 0 { 0.8 } else { 0.0 }, 0.9, t]))
+    });
+    assert_eq!(go(Through, &film).findings.len(), 0);
+    // a hidden board is no board
+    let mut film = w.film(2.0);
+    put(&mut film, "board", BOARD, |_| None);
+    assert_eq!(go(Through, &film).verdict, Verdict::Skip);
+    // and neither is a thing that nobody marked solid
+    let mut film = w.film(2.0);
+    put(&mut film, "curtain", BOARD, |_| Some(translation([0.18, 0.95, 1.0])));
+    film.nodes.get_mut("curtain").unwrap().solid = Solid::No;
+    assert_eq!(go(Through, &film).verdict, Verdict::Skip);
+    // without a solid, and with a rig that has no limbs by name
+    let mut film = w.film(2.0);
+    assert_eq!(go(Through, &film).verdict, Verdict::Skip);
+    put(&mut film, "board", BOARD, |_| Some(translation([0.18, 0.95, 1.0])));
+    for j in &mut film.rigs.get_mut("p").unwrap().joints {
+        j.name = format!("bone {}", j.name.len());
+    }
+    assert_eq!(go(Through, &film).verdict, Verdict::Skip);
+}
+#[test]
+fn bad_rig_through() {
+    // a board stands across the way at the height of the left forearm; the line is in it for 0.4 m
+    let mut film = Walker::new(20.0).film(2.0);
+    put(&mut film, "board", BOARD, |_| Some(translation([0.18, 0.95, 1.05])));
+    let r = go(Through, &film);
+    assert_eq!((r.verdict, r.findings.len()), (Verdict::Info, 1), "{r:?}");
+    let f = &r.findings[0];
+    assert!((f.from - 0.85).abs() < 0.051 && (f.to - 1.25).abs() < 0.051, "{f:?}");
+    assert!(f.message.contains("the left forearm of p lies in \"board\""), "{f:?}");
+    assert_eq!((f.seen[0].id.as_str(), f.seen[1].id.as_str()), ("joint:p/LeftLowerArm", "node:board"));
+    // nobody has to say that it is a person
+    film.intent.humans.clear();
+    assert_eq!(go(Through, &film).findings.len(), 1);
+    // later by three frames, and out of reach when more is allowed
+    assert!((go(Through, &shifted(&film, 3)).findings[0].from - f.from - 0.15).abs() < 1e-9);
+    assert_eq!(with(Through, &film, "[check.\"rig.through\"]\ndeep = 0.9\n").verdict, Verdict::Pass);
+    // told in metres, and a cut parts it in two
+    assert!(f.message.contains("0.100 m") && (f.measured - 0.1 / len([0.0, 0.24, 0.06])).abs() < 1e-9, "{f:?}");
+    film.header.metres_per_unit = 0.01;
+    film.header.cuts = vec![1.0];
+    let r = go(Through, &film);
+    assert!(r.findings.len() == 2 && r.findings[0].message.contains("0.001 m"), "{r:?}");
+    // a thing that goes along, but not with an end of the arm, is not carried
+    let mut film = Walker::new(20.0).film(2.0);
+    put(&mut film, "saw", BOARD, |t| Some(translation([0.18, 0.95, t + 0.1 * (9.0 * t).sin()])));
+    assert!(!go(Through, &film).findings.is_empty());
+}
+/// Random boxes and arms, of any size, turned as one. The slow way tries 1000 directions over the sphere and walks
+/// downhill from the best ones to the direction of least overlap.
+#[test]
+fn prop_rig_through() {
+    let (mut r, mut bad, mut good, mut left_out) = (Rng(101), 0, 0, 0);
+    let ball: Vec<V3> = (0..1000)
+        .map(|k| {
+            let z = 1.0 - (2 * k + 1) as f64 / 1000.0;
+            let (s, c) = (k as f64 * 2.399963229728653).sin_cos();
+            let w = (1.0 - z * z).sqrt();
+            [w * c, w * s, z]
+        })
+        .collect();
+    for round in 0..400 {
+        let size = r.range(-3.0, 3.0).exp();
+        let half = [r.range(0.02, 0.6), r.range(0.02, 0.6), r.range(0.02, 0.6)].map(|h| h * size);
+        let pose = turned(&mut r, 0.3 * size).matrix();
+        let (p, q) = (r.point(0.5 * size), r.point(0.5 * size));
+        let long = len(sub(q, p));
+        let block = math::corners(&pose, &[scale(half, -1.0), half]);
+        let deep = |n: V3| {
+            let top = block.iter().map(|c| dot(*c, n)).fold(f64::MIN, f64::max);
+            top - dot(p, n).min(dot(q, n))
+        };
+        let mut starts: Vec<(f64, V3)> = ball.iter().map(|n| (deep(*n), *n)).collect();
+        starts.sort_by(|a, b| a.0.total_cmp(&b.0));
+        let mut truth = f64::MAX;
+        for (mut d, mut n) in starts.into_iter().take(30) {
+            let mut step = 0.08;
+            while step > 1e-7 {
+                let near = (0..12).map(|_| unit(add(n, scale(r.point(1.0), step))).unwrap());
+                let best = near.map(|m| (deep(m), m)).min_by(|a, b| a.0.total_cmp(&b.0)).unwrap();
+                if best.0 < d {
+                    (d, n) = best
+                } else {
+                    step *= 0.6
+                }
+            }
+            truth = truth.min(d);
+        }
+        let share = truth / long;
+        // only the left forearm is in the film: all else has names that say nothing
+        let mut film = Walker::new(10.0).film(1.0);
+        for (k, j) in film.rigs.get_mut("p").unwrap().joints.iter_mut().enumerate() {
+            if k != 5 && k != 6 {
+                j.name = format!("x{k}");
+            }
+        }
+        for s in &mut film.samples {
+            let pose = s.rigs.as_mut().unwrap().get_mut("p").unwrap();
+            pose[5] = translation(p);
+            pose[6] = translation(q);
+        }
+        put(&mut film, "thing", half, |_| Some(pose));
+        // when the box holds both ends, which are all the joints that are known, it is around them
+        let back = math::inverse(&pose).unwrap();
+        let inside = |v: V3| (0..3).all(|k| math::point(&back, v)[k].abs() <= half[k]);
+        let around = inside(p) && inside(q);
+        if (share - 0.1).abs() < 1e-3 {
+            left_out += 1;
+            continue;
+        }
+        let got = go(Through, &film);
+        let want = share > 0.1 && !around;
+        assert_eq!(!got.findings.is_empty(), want, "round {round}: {share} {around} {got:?}");
+        if want {
+            let told = got.findings[0].measured;
+            assert!(told <= share + 1e-9 && share - told < 2e-3, "round {round}: {told} {share}");
+            bad += 1
+        } else {
+            good += 1
+        }
+    }
+    println!("rig.through: {bad} through, {good} not, {left_out} left out near the limit");
+    assert!(bad > 60 && good > 100 && left_out < 15, "{bad} {good} {left_out}");
+}
