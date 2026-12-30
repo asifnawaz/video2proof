@@ -30,7 +30,7 @@ A picture that differs from the one before by no more than 0.02 levels, or by le
 
 ## What it does not see
 
-INFO only: it cannot tell a dropped picture from a stop that is meant. Animation in which every picture is shown twice or three times is even, and passes. A film of 24 pictures a second that was turned into 30 by repeats has one in every fifth picture, and is told so. A video that was coded again after the repeat, with a strong or a slow-moving picture, can differ by more than same there, and then the repeat is not seen. It sees the whole picture only: when one thing stumbles while the rest moves on, nothing is repeated. Under six even pictures around it nothing is said.
+INFO only: it cannot tell a dropped picture from a stop that is meant. A picture that is black or of one colour (its parts within 5 levels of 255) is no held picture. When more than a third of the pictures it can judge, five or more, stand too long at uneven distances, the film has no rhythm of its own, and the check is SKIP: so can a screen recording be, and so is a film that stumbles all the time. Animation in which every picture is shown twice or three times is even, and passes. A film of 24 pictures a second that was turned into 30 by repeats holds one picture in every 4, and that is told. A video that was coded again after the repeat, with a strong or a slow-moving picture, can differ by more than same there, and then the repeat is not seen. It sees the whole picture only: when one thing stumbles while the rest moves on, nothing is repeated. Under six even pictures around it nothing is said.
 
 ## How to fix a finding
 
@@ -66,3 +66,13 @@ On 30 December 2026, with the default limits, in three rounds, with a change to 
 It adds nothing that can be measured to the time for a video: one minute took 2.8 s with it and without it.
 
 With `same` at 0.1 more of these are found, 26 of 30, and there were wrong findings on 9 of the 109 videos and 2 of the 60 clean films.
+
+## What the SKIP costs
+
+After that last round a film without a rhythm of its own became SKIP, because of the two versions of the screen recording. Its limits (five pictures, a third) were set while looking at these same videos, so they are no proof of it. Of the 22 videos with findings 9 went silent. On 6 of those 9 every finding had been right, and is not told any more. 13 still have findings, wrong ones on 2. No stumble that was put into the made films or the videos was lost. A SKIP is no pass: its reason tells how many held pictures it saw, and of how many.
+
+## Where the 5 levels of a plain picture come from
+
+From 120 films made with ffmpeg: a moving picture, 0.3 s of black or one colour, a moving picture; four sizes, three frame rates, half of them with light grain; H.264, H.265, VP9, AV1 and MPEG-4, two or three qualities each. What a codec leaves of the picture before is in it. For each film the farthest that two tiles of a plain picture lie apart was taken. The middle film has 0, 95 of 100 are within 2.0, 99 of 100 within 4.3, and the farthest is 5.5. The rule was fixed before the first run: the 99th percentile, rounded up. On 120 new films 119 are within 5; the other has 5.9, in the first picture after the change.
+
+So a very dim picture counts as plain: a square on black that is 5 levels brighter does, one that is 6 levels brighter does not.

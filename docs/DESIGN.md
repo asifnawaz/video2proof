@@ -388,7 +388,7 @@ The tables give the plan of each check. The page of the check in [checks/](check
 | `pixel.still` | INFO | The picture as a whole does not stand still. | under 0.2 percent of the tiles, or one tile, change by more than 2 levels against 0.25 s earlier, for 2 s (choice) | at samples |
 | `pixel.dull` | INFO | Something happens in the picture. | under 0.4 percent of the tiles, or one tile, change by more than 8 levels against 0.25 s earlier, for 10 s (choice) | at samples |
 | `pixel.rest` | INFO | The picture comes to rest somewhere. | a stretch as in `pixel.dull` of 1 s, in a film of 5 s or more (choice) | at samples |
-| `pixel.held` | INFO | No picture is held inside an even move. | 1.5 times as long as the pictures around, 0.025 s longer at least, up to 0.3 s (choice) | at samples |
+| `pixel.held` | INFO | No picture is held inside an even move. | 1.5 times as long as the pictures around, 0.025 s longer at least, up to 0.3 s (choice) | at samples; not a plain picture, nor a film without a rhythm |
 | `pixel.black` | INFO | The picture is not black. | 99 percent at code 0 for 0.5 s (choice) | at samples |
 | `pixel.clip` | INFO | Highlights are not burnt out. | 10 percent at code 255 (choice) | at samples |
 
@@ -412,7 +412,7 @@ Notes:
 | `sound.start` | FAIL if stated | The sound begins with the film. | 1 s (choice) | steps of 5 ms |
 | `sound.gap` | FAIL if stated | No long silence. | 2 s at 50 dB under the film's own level (choice) | steps of 5 ms |
 | `sound.stop` | FAIL if stated | No sound breaks off. | 30 dB in 20 ms (choice) | steps of 5 ms |
-| `sound.click` | FAIL if stated | No single sample jumps. | 26 dB over the samples around it (choice) | steps of 5 ms |
+| `sound.click` | FAIL if stated | No single sample jumps. | 26 dB over the samples around it (choice) | steps of 5 ms; three or more within 2 s are one finding |
 | `sound.length` | FAIL if stated | Sound and picture end together. | 0.25 s (choice) | fact of the file |
 | `sound.cue` | FAIL | A declared sound comes with its picture. | 40 ms before, 60 ms after (EBU R37-2007) | steps of 5 ms; UNSURE when another sound covers it |
 

@@ -382,11 +382,13 @@ pub fn sarif(r: &Report, checks: &[Box<dyn Check>], path: &str) -> String {
                 "kind": if fail { "fail" } else { "informational" },
                 "message": { "text": f.message },
                 "locations": [{ "physicalLocation": place }],
-                "properties": {
-                    "from": f.from, "to": f.to, "seen": f.seen, "measured": f.measured,
-                    "limit": f.limit, "unit": f.unit, "bound": f.bound, "basis": f.basis,
-                },
+                "properties": {},
             });
+            // the numbers as the JSON report writes them
+            let all = serde_json::to_value(f).expect("a finding is JSON");
+            for k in ["from", "to", "seen", "measured", "limit", "unit", "bound", "basis"] {
+                v["properties"][k] = all[k].clone();
+            }
             if let Some(w) = &f.waived {
                 v["suppressions"] = json!([{ "kind": "external", "status": "accepted", "justification": w }]);
             }
@@ -613,6 +615,45 @@ mod tests {
         assert_eq!(r.checks[1].verdict, Verdict::Pass, "the others still run");
         assert!(text(&r, false).contains("fault of the program"));
         assert!(sarif(&r, &[], "a").contains("\"executionSuccessful\": false"));
+    }
+
+    #[test]
+    fn numbers_are_written_as_far_as_they_are_known() {
+        let odd: Body = |_, o| {
+            let seen = vec![Seen { id: "s".into(), t: 9.575000000000001, bbox: None }];
+            let (from, to) = (9.575000000000001, 9.58 + 1e-15);
+            o.push(Finding {
+                from,
+                to,
+                seen,
+                measured: 0.1 + 0.2,
+                limit: 1.0 / 3.0,
+                bound: 2.4000000000000003e-8,
+                ..find("a.hard")
+            });
+            o.push(Finding {
+                from: 1e-9,
+                to: 700.0 / 30.0,
+                measured: -1234567.891,
+                limit: 1e150,
+                bound: 0.0,
+                ..find("a.hard")
+            });
+        };
+        let checks: Vec<Box<dyn Check>> = vec![Box::new(Says(&HARD, odd))];
+        let r = run(&film(false), &Config::default(), &checks);
+        let v: Value = serde_json::from_str(&json(&r)).unwrap();
+        let f = &v["checks"][0]["findings"];
+        assert_eq!((&f[1]["from"], &f[1]["to"], &f[1]["seen"][0]["t"]), (&json!(9.575), &json!(9.58), &json!(9.575)));
+        assert_eq!(
+            (&f[1]["measured"], &f[1]["limit"], &f[1]["bound"]),
+            (&json!(0.3), &json!(0.333333333), &json!(2.4e-8))
+        );
+        assert_eq!((&f[0]["from"], &f[0]["to"]), (&json!(0.0), &json!(23.333333)));
+        assert_eq!((&f[0]["measured"], &f[0]["limit"]), (&json!(-1234567.89), &json!(1e150)));
+        let s: Value = serde_json::from_str(&sarif(&r, &checks, "a")).unwrap();
+        let p = &s["runs"][0]["results"][1]["properties"];
+        assert_eq!((&p["from"], &p["measured"], &p["unit"]), (&json!(9.575), &json!(0.3), &json!("px")));
     }
 
     #[test]

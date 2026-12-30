@@ -30,9 +30,9 @@ static HELD: Law = Law {
         that none of the six around stands over times as long as their median. The changes just before and just after must \
         be a half to four times the usual one, so a thing that slows down, stops and starts again is no fault, and neither \
         is a cut. Arithmetic on recorded numbers.",
-    limits: "INFO only: it cannot tell a dropped picture from a stop that is meant. Animation in which every picture is shown \
-        twice or three times is even, and passes. A film of 24 pictures a second that was turned into 30 by repeats has one \
-        in every fifth picture, and is told so. A video that was coded again after \
+    limits: "INFO only: it cannot tell a dropped picture from a stop that is meant. A picture that is black or of one colour (its parts within 5 levels of 255) is no held picture. When more than a third of the pictures it can judge, five or more, stand too long at uneven distances, the film has no rhythm of its own, and the check is SKIP: so can a screen recording be, and so is a film that stumbles all the time. Animation in which every picture is shown \
+        twice or three times is even, and passes. A film of 24 pictures a second that was turned into 30 by repeats holds one \
+        picture in every 4, and that is told. A video that was coded again after \
         the repeat, with a strong or a slow-moving picture, can differ by more than same there, and then the repeat is not \
         seen. It sees the whole picture only: when one thing stumbles while the rest \
         moves on, nothing is repeated. Under six even pictures around it nothing is said.",
@@ -59,6 +59,27 @@ fn median(mut v: Vec<f64>) -> f64 {
     } else {
         (v[(v.len() - 1) / 2] + v[v.len() / 2]) / 2.0
     }
+}
+/// How far the parts of a plain picture may lie apart, in levels of 255. Measured on 120 made films with black and one-colour
+/// pictures, coded with five common encoders, half of them with light grain: the 99th percentile is 4.3, rounded up.
+const PLAIN: f64 = 5.0;
+/// true when a picture is black, or of one colour all over: no part of it is more than PLAIN levels from another.
+fn is_plain(film: &Film, sample: usize) -> bool {
+    let Some(p) = &film.samples[sample].pixels else { return false };
+    let levels: Vec<f64> = match &p.tiles {
+        Some(t) => t.luma.iter().map(|v| *v as f64 / 10.0).collect(),
+        None => p.lum.iter().map(|v| 255.0 * v.max(0.0).powf(1.0 / 2.2)).collect(),
+    };
+    let (low, high) = levels.iter().fold((f64::MAX, f64::MIN), |(a, b), v| (a.min(*v), b.max(*v)));
+    levels.len() > 1 && high - low <= PLAIN
+}
+/// When pictures are held at even distances, how many apart: 24 pictures a second turned into 30 give 4.
+fn every(places: &[usize]) -> Option<usize> {
+    let mut gaps: Vec<usize> = places.windows(2).map(|w| w[1] - w[0]).collect();
+    gaps.sort();
+    let usual = *gaps.get(gaps.len() / 2)?;
+    let same = gaps.iter().filter(|g| **g == usual).count();
+    (gaps.len() >= 3 && same * 10 >= gaps.len() * 8).then_some(usual)
 }
 /// The pictures of a run, with repeats joined to the picture that they repeat.
 fn shown(film: &Film, run: &[usize], same: f64) -> Vec<Shown> {
@@ -98,7 +119,8 @@ impl Check for Held {
         let p = |name: &str| cx.param(&HELD, name);
         let (over, extra, pause, same) = (p("over"), p("extra"), p("pause"), p("same"));
         // the picture, and how long those around it stand
-        let mut held: Vec<(Shown, f64)> = Vec::new();
+        let mut held: Vec<(Shown, f64, usize)> = Vec::new();
+        let mut before = 0;
         for run in pixel_runs(film) {
             let all = shown(film, &run, same);
             let mut found = Vec::new();
@@ -115,15 +137,27 @@ impl Check for Held {
                 }
                 out.tested();
                 let long = all[i].long();
-                if long >= over * usual - 1e-9 && long - usual >= extra - 1e-9 && long <= pause + 1e-9 {
+                let stands = long >= over * usual - 1e-9 && long - usual >= extra - 1e-9 && long <= pause + 1e-9;
+                if stands && !is_plain(film, all[i].sample) {
                     found.push((i, usual));
                 }
             }
             let mut all: Vec<Option<Shown>> = all.into_iter().map(Some).collect();
-            held.extend(found.into_iter().map(|(i, u)| (all[i].take().expect("each once"), u)));
+            held.extend(found.into_iter().map(|(i, u)| (all[i].take().expect("each once"), u, before + i)));
+            before += all.len() + 2;
         }
         if out.tested == 0 {
             out.skip("nothing moves evenly for seven pictures in a row");
+        }
+        let even = every(&held.iter().map(|h| h.2).collect::<Vec<_>>());
+        if even.is_none() && held.len() >= 5 && held.len() * 3 > out.tested {
+            let tested = std::mem::take(&mut out.tested);
+            out.skip(format!(
+                "{} of {} pictures inside its moves stand too long, at uneven distances: it has no rhythm of its own",
+                held.len(),
+                tested
+            ));
+            return;
         }
         // those within a second of each other are one finding
         for group in held.chunk_by(|a, b| b.0.from - a.0.to <= 1.0) {
@@ -135,6 +169,9 @@ impl Check for Held {
                 format!("{} pictures stand for up to", group.len())
             };
             let gap = if group.len() == 1 { " for" } else { "" };
+            // the pattern is told when it holds for this stretch
+            let each = every(&group.iter().map(|h| h.2).collect::<Vec<_>>());
+            let each = each.map_or(String::new(), |n| format!("; it is one picture in every {n}"));
             out.push(Finding {
                 check: HELD.id,
                 level: Level::Info,
@@ -147,7 +184,7 @@ impl Check for Held {
                 unit: "s",
                 bound: 1e-9,
                 basis: Basis::Sample,
-                message: format!("{what}{gap} {long:.3} s inside a move in which {usual:.3} s is usual"),
+                message: format!("{what}{gap} {long:.3} s inside a move in which {usual:.3} s is usual{each}"),
                 waived: None,
             });
         }
@@ -189,6 +226,57 @@ mod tests {
         }
         v
     }
+    /// The same, with this picture shown from here to here: a grid of luminance.
+    fn with(mut f: Film, from: usize, to: usize, lum: &[f64]) -> Film {
+        for (i, s) in f.samples.iter_mut().enumerate() {
+            let p = s.pixels.as_mut().unwrap();
+            (p.cols, p.lum) = (2, if (from..=to).contains(&i) { lum.to_vec() } else { vec![0.1, 0.6] });
+        }
+        f
+    }
+    #[test]
+    fn a_black_or_plain_picture_is_not_held() {
+        // the picture goes dark for 0.27 s inside a move
+        let f = || film(30.0, &moving(60, &[(30, 7)]));
+        assert_eq!(run(&with(f(), 30, 37, &[0.1, 0.4])).findings.len(), 1);
+        for plain in [[0.0, 0.0], [0.002, 0.003], [0.5, 0.51], [1.0, 1.0]] {
+            assert_eq!(run(&with(f(), 30, 37, &plain)).verdict, Verdict::Pass, "{plain:?}");
+        }
+        // the finer grid counts when there is one: a dim light in a dark room is a picture
+        let mut dim = with(f(), 30, 37, &[0.0, 0.0]);
+        dim.samples[30].pixels.as_mut().unwrap().tiles = Some(Tiles { cols: 3, rows: 1, luma: vec![0, 90, 0] });
+        assert_eq!(run(&dim).findings.len(), 1);
+        // on both sides of the limit
+        for (level, found) in [(50, 0), (51, 1)] {
+            dim.samples[30].pixels.as_mut().unwrap().tiles = Some(Tiles { cols: 3, rows: 1, luma: vec![0, level, 0] });
+            assert_eq!(run(&dim).findings.len(), found, "{level}");
+        }
+    }
+    #[test]
+    fn a_pattern_is_named_and_a_film_without_rhythm_is_let_be() {
+        let r = run(&film(30.0, &moving(80, &(0..20).map(|k| (4 * k + 3, 1)).collect::<Vec<_>>())));
+        assert!(r.findings.len() == 1 && r.findings[0].message.ends_with("one picture in every 4"), "{r:?}");
+        // a recording of a screen: pictures come when they come
+        let mut rng = Rng(5);
+        let mut at = 4;
+        let mut uneven = Vec::new();
+        while at < 150 {
+            uneven.push((at, 1 + rng.below(3)));
+            at += 4 + rng.below(3);
+        }
+        let r = run(&film(30.0, &moving(160, &uneven)));
+        assert!(r.verdict == Verdict::Skip && r.skipped.as_ref().unwrap().contains("no rhythm of its own"), "{r:?}");
+        // the reason tells how many it saw, so that nobody takes it for a pass
+        let told: Vec<usize> = r.skipped.unwrap().split(' ').filter_map(|w| w.parse().ok()).collect();
+        assert_eq!((told.len(), told[0]), (2, uneven.len()));
+        assert!(told[1] > told[0] && told[0] * 3 > told[1], "{told:?}");
+        // three stumbles in a long even move are three stumbles
+        let r = run(&film(30.0, &moving(400, &[(90, 1), (210, 1), (300, 1)])));
+        assert_eq!(r.findings.len(), 3);
+        // and so are six, at uneven distances, while most of the move is even
+        let r = run(&film(30.0, &moving(400, &[(50, 1), (90, 1), (140, 1), (210, 1), (300, 1), (345, 1)])));
+        assert_eq!(r.findings.len(), 6);
+    }
     #[test]
     fn good_pixel_held() {
         let pass = |fps: f64, d: &[f64]| {
@@ -226,6 +314,12 @@ mod tests {
         let mut cut = moving(60, &[(30, 1)]);
         cut[32] = 60.0;
         pass(30.0, &cut);
+        // a slideshow: a still for two seconds, then the next one, by a cut or by a fade of half a second
+        for change in [vec![60.0], vec![3.0; 15]] {
+            let slides: Vec<f64> = (0..6).flat_map(|_| [vec![0.0; 60], change.clone()].concat()).collect();
+            let r = run(&film(30.0, &slides));
+            assert!(r.findings.is_empty() && matches!(r.verdict, Verdict::Pass | Verdict::Skip), "{r:?}");
+        }
         // a still film, and one that is too short
         for d in [vec![0.0; 40], vec![3.0; 6]] {
             let r = run(&film(30.0, &d));

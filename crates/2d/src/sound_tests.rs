@@ -521,6 +521,38 @@ fn bad_sound_click() {
     assert_eq!(verdict(Click, &f, "[check.\"sound.click\"]\nover = 26"), Verdict::Fail);
 }
 #[test]
+fn many_clicks_in_a_row_are_one_finding() {
+    // a counter that slows down, then one click alone, two that are near each other, and a loud one among the ticks
+    let mut ticks: Vec<f64> = (0..20).map(|k| 0.5 + 0.1 * k as f64 + 0.004 * (k * k) as f64).collect();
+    let row = ticks.clone();
+    ticks.extend([8.0, 12.0, 13.0]);
+    let sound = |loud: f64| {
+        let ticks = ticks.clone();
+        same(wave(48_000, 1, 15.0, move |_, t| {
+            let tick = |a: &f64, size: f64| if (t - a).abs() < 1e-5 { size } else { 0.0 };
+            let lone: f64 = tick(&2.004, loud);
+            0.05 * sine(100.0, t) + lone + ticks.iter().map(|a| tick(a, 0.15 + 0.03 * (a * 7.0).sin())).sum::<f64>()
+        }))
+    };
+    let f = sound(0.0);
+    let r = run(Click, &f);
+    assert_eq!((r.verdict, r.findings.len()), (Verdict::Info, 4), "{:?}", r.findings);
+    let one = &r.findings[0];
+    assert!((one.from - 0.5).abs() < 0.01 && (one.to - row[19]).abs() < 0.02, "{one:?}");
+    assert!(one.message.starts_with("20 clicks in a row") && one.message.contains("likely meant"), "{one:?}");
+    let near =
+        |t: Vec<f64>, want: &[f64]| t.len() == want.len() && t.iter().zip(want).all(|(a, b)| (a - b).abs() < 0.01);
+    assert!(near(times(&r), &[0.5, 8.0, 12.0, 13.0]), "{:?}", times(&r));
+    // one that is far louder than the ticks around it is told alone
+    let t = times(&run(Click, &sound(0.9)));
+    assert!(near(t.clone(), &[0.5, 2.004, 8.0, 12.0, 13.0]), "{t:?}");
+    // with a number of the user the row is a fault like any other, and is not called meant
+    let mut cfg = Config::default();
+    cfg.checks.entry("sound.click".into()).or_default().params.insert("over".into(), 26.0);
+    let r = film_core::testkit::one(Box::new(Click), &f, &cfg);
+    assert!(r.verdict == Verdict::Fail && r.findings.len() == 4 && !r.findings[0].message.contains("meant"), "{r:?}");
+}
+#[test]
 fn prop_sound_click() {
     // a step in a soft tone or in noise, decided again from the samples: the step against the largest second difference
     let (mut r, mut near) = (Rng(41), 0);

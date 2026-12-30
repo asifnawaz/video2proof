@@ -255,6 +255,30 @@ fn good_rig_snap() {
     ok(&|i, _| if i % 4 == 3 { 30.0 } else { 0.0 });
 }
 #[test]
+fn a_loop_a_jump_and_a_cut_are_no_snap() {
+    // a swing that starts again from its first pose every half second
+    let again = arm(30.0, 3.0, 1.0, |i, _| 4.0 * (i % 15) as f64);
+    assert_eq!(go(Snap, &again).verdict, Verdict::Pass);
+    // the whole body is put elsewhere for one picture, or turned round for good
+    let mut there = arm(30.0, 2.0, 1.0, |_, t| 60.0 * t);
+    for m in there.samples[30].rigs.as_mut().unwrap().get_mut("p").unwrap() {
+        *m = mul(&translation([5.0, 0.0, 2.0]), m);
+    }
+    assert_eq!(go(Snap, &there).verdict, Verdict::Pass);
+    let mut round = arm(30.0, 2.0, 1.0, |_, t| 60.0 * t);
+    for s in &mut round.samples[30..] {
+        for m in s.rigs.as_mut().unwrap().get_mut("p").unwrap() {
+            *m = mul(&about([0.0, 1.0, 0.0], 120.0), m);
+        }
+    }
+    assert_eq!(go(Snap, &round).verdict, Verdict::Pass);
+    // a shot of one picture between two declared cuts
+    let mut shot = arm(30.0, 2.0, 1.0, |i, _| if i == 30 { 50.0 } else { 0.0 });
+    assert_eq!(go(Snap, &shot).findings.len(), 1);
+    shot.header.cuts = vec![1.0, 31.0 / 30.0];
+    assert_eq!(go(Snap, &shot).verdict, Verdict::Pass);
+}
+#[test]
 fn bad_rig_snap() {
     // one pose, at any rate, in a joint that rests or turns fast, with bones in metres or centimetres
     for fps in [24.0, 30.0, 60.0] {

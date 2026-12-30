@@ -497,9 +497,27 @@ static CLICK: Law = Law {
         goes on after it began. Arithmetic on recorded numbers; the time is known to one step.",
     limits: "INFO until you state a number: a key, a mouse, a spark or a drop of water can be this short, and meant. A click in \
         the middle of noise or of cymbals is covered, and not seen. At a low rate of samples a click is less sharp, so \
-        fewer are found. A lossy codec blurs it, and a low bit rate can hide it.",
+        fewer are found. Three or more within 2 s of each other are told as one row, so a fault among wanted ticks is seen \
+        only when it is 10 dB larger than they are. A lossy codec blurs it, and a low bit rate can hide it.",
     fix: "cut where the wave crosses zero, or fade over 5 ms on both sides of the cut",
 };
+/// Clicks that follow each other within 2 s, three or more, are one row, such as the ticks of a counter. One that is 10 dB
+/// larger than the middle one of its row is another sound, and stays alone.
+fn rows(all: Vec<(f64, f64, f64)>) -> Vec<Vec<(f64, f64, f64)>> {
+    let mut out = Vec::new();
+    for near in all.chunk_by(|a, b| b.0 - a.0 <= 2.0) {
+        let mut size: Vec<f64> = near.iter().map(|c| c.2).collect();
+        size.sort_by(f64::total_cmp);
+        let (loud, row): (Vec<_>, Vec<_>) = near.iter().partition(|c| c.2 > size[(size.len() - 1) / 2] + 10.0);
+        if row.len() >= 3 {
+            out.push(row);
+            out.extend(loud.into_iter().map(|c| vec![c]));
+        } else {
+            out.extend(near.iter().map(|c| vec![*c]));
+        }
+    }
+    out
+}
 struct Click;
 impl Check for Click {
     fn law(&self) -> &'static Law {
@@ -514,6 +532,8 @@ impl Check for Click {
         out.tested();
         let cuts = cuts(ear.film);
         let mut last = None;
+        // when, how far it stands out of the sound beside it, and how large it is
+        let mut all: Vec<(f64, f64, f64)> = Vec::new();
         for k in 0..e.len() {
             if e[k] < 0.0 || last.is_some_and(|l| k - l < far) {
                 continue;
@@ -528,9 +548,21 @@ impl Check for Click {
                 continue;
             }
             last = Some(k);
-            let by = e[k] - around;
-            let say = format!("one sample jumps {by:.0} dB farther than any near it ({over} is the most)");
-            let f = Found { level, from: t, to: t + STEP, measured: by, limit: over, unit: "dB", bound: 0.02 };
+            all.push((t, e[k] - around, e[k]));
+        }
+        for row in rows(all) {
+            let by = row.iter().map(|c| c.1).fold(f64::MIN, f64::max);
+            let (from, to) = (row[0].0, row[row.len() - 1].0 + STEP);
+            let say = if row.len() == 1 {
+                format!("one sample jumps {by:.0} dB farther than any near it ({over} is the most)")
+            } else {
+                let what = if level == Level::Info { ": a sound that is repeated, likely meant" } else { "" };
+                format!(
+                    "{} clicks in a row, up to {by:.0} dB farther than any sample near them ({over} is the most){what}",
+                    row.len()
+                )
+            };
+            let f = Found { level, from, to, measured: by, limit: over, unit: "dB", bound: 0.02 };
             out.push(finding(ear.film, &CLICK, f, say));
         }
     }

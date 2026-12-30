@@ -86,9 +86,32 @@ pub struct Law {
     pub fix: &'static str,
 }
 
+/// A time as it is written in a report: to the millionth of a second, since films give their times no finer.
+pub fn seconds<S: serde::Serializer>(t: &f64, s: S) -> Result<S::Ok, S::Error> {
+    s.serialize_f64(tidy(*t, 6))
+}
+/// A measured value as it is written in a report: nine digits, so that 0.1 + 0.2 is 0.3.
+pub fn digits<S: serde::Serializer>(v: &f64, s: S) -> Result<S::Ok, S::Error> {
+    let before = if *v == 0.0 || !v.is_finite() { 0 } else { v.abs().log10().floor() as i32 + 1 };
+    s.serialize_f64(tidy(*v, 9 - before))
+}
+/// v with this many places behind the point. The number is read back from its text, so it is the nearest one to that.
+fn tidy(v: f64, places: i32) -> f64 {
+    if !v.is_finite() || !(0..=300).contains(&places) {
+        return v;
+    }
+    let r = format!("{v:.0$}", places as usize).parse().unwrap_or(v);
+    if r == 0.0 {
+        0.0
+    } else {
+        r
+    }
+}
+
 #[derive(Debug, Clone, Serialize)]
 pub struct Seen {
     pub id: String,
+    #[serde(serialize_with = "seconds")]
     pub t: f64,
     #[serde(rename = "box", skip_serializing_if = "Option::is_none")]
     pub bbox: Option<Rect>,
@@ -98,15 +121,20 @@ pub struct Seen {
 pub struct Finding {
     pub check: &'static str,
     pub level: Level,
+    #[serde(serialize_with = "seconds")]
     pub from: f64,
+    #[serde(serialize_with = "seconds")]
     pub to: f64,
     /// line of the recording that shows it, 1-based
     pub line: usize,
     pub seen: Vec<Seen>,
+    #[serde(serialize_with = "digits")]
     pub measured: f64,
+    #[serde(serialize_with = "digits")]
     pub limit: f64,
     pub unit: &'static str,
     /// largest possible error of measured, same unit
+    #[serde(serialize_with = "digits")]
     pub bound: f64,
     pub basis: Basis,
     pub message: String,
